@@ -1,0 +1,43 @@
+{
+  "years": [
+    "104",
+    "105",
+    "106",
+    "107",
+    "108",
+    "109",
+    "110",
+    "111",
+    "112",
+    "113",
+    "114",
+    "115"
+  ],
+  "exams": 71,
+  "questions": 2946,
+  "examsByYear": {
+    "104": 6,
+    "105": 6,
+    "106": 6,
+    "107": 6,
+    "108": 6,
+    "109": 5,
+    "110": 6,
+    "111": 6,
+    "112": 6,
+    "113": 6,
+    "114": 6,
+    "115": 6
+  },
+  "qualityFlags": {
+    "fraction_crop_likely": 515,
+    "empty_option_text_image_likely": 172,
+    "page_contains_images": 357,
+    "garbled_text_crop_likely": 321,
+    "superscript_subscript_crop_likely": 343,
+    "figure_or_table_reference": 1144,
+    "formula_heavy_check_original": 148
+  },
+  "problems": [],
+  "legacy09Regression": null
+}

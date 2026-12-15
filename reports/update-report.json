@@ -1,0 +1,522 @@
+{
+  "generatedAt": "2026-12-15T11:56:20.650809+00:00",
+  "yearsBuilt": [
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115
+  ],
+  "failures": [],
+  "imageFailures": [
+    "105-soc group 50-50: group figure not located",
+    "107-soc group 26-26: group figure not located",
+    "107-soc group 41-41: group figure not located"
+  ],
+  "exams": [
+    {
+      "id": "104-chi",
+      "questions": 48,
+      "expected": 48,
+      "flagged": 16,
+      "ok": true
+    },
+    {
+      "id": "104-engr",
+      "questions": 40,
+      "expected": 40,
+      "flagged": 4,
+      "ok": true
+    },
+    {
+      "id": "104-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 3,
+      "ok": true
+    },
+    {
+      "id": "104-math",
+      "questions": 25,
+      "expected": 25,
+      "flagged": 26,
+      "ok": true
+    },
+    {
+      "id": "104-soc",
+      "questions": 63,
+      "expected": 63,
+      "flagged": 47,
+      "ok": true
+    },
+    {
+      "id": "104-sci",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 43,
+      "ok": true
+    },
+    {
+      "id": "105-chi",
+      "questions": 48,
+      "expected": 48,
+      "flagged": 22,
+      "ok": true
+    },
+    {
+      "id": "105-engr",
+      "questions": 41,
+      "expected": 41,
+      "flagged": 16,
+      "ok": true
+    },
+    {
+      "id": "105-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 3,
+      "ok": true
+    },
+    {
+      "id": "105-math",
+      "questions": 25,
+      "expected": 25,
+      "flagged": 24,
+      "ok": true
+    },
+    {
+      "id": "105-soc",
+      "questions": 63,
+      "expected": 63,
+      "flagged": 50,
+      "ok": true
+    },
+    {
+      "id": "105-sci",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 41,
+      "ok": true
+    },
+    {
+      "id": "106-chi",
+      "questions": 48,
+      "expected": 48,
+      "flagged": 14,
+      "ok": true
+    },
+    {
+      "id": "106-engr",
+      "questions": 41,
+      "expected": 41,
+      "flagged": 16,
+      "ok": true
+    },
+    {
+      "id": "106-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 3,
+      "ok": true
+    },
+    {
+      "id": "106-math",
+      "questions": 26,
+      "expected": 26,
+      "flagged": 23,
+      "ok": true
+    },
+    {
+      "id": "106-soc",
+      "questions": 63,
+      "expected": 63,
+      "flagged": 56,
+      "ok": true
+    },
+    {
+      "id": "106-sci",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 46,
+      "ok": true
+    },
+    {
+      "id": "107-chi",
+      "questions": 48,
+      "expected": 48,
+      "flagged": 15,
+      "ok": true
+    },
+    {
+      "id": "107-engr",
+      "questions": 41,
+      "expected": 41,
+      "flagged": 4,
+      "ok": true
+    },
+    {
+      "id": "107-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 4,
+      "ok": true
+    },
+    {
+      "id": "107-math",
+      "questions": 26,
+      "expected": 26,
+      "flagged": 25,
+      "ok": true
+    },
+    {
+      "id": "107-soc",
+      "questions": 63,
+      "expected": 63,
+      "flagged": 44,
+      "ok": true
+    },
+    {
+      "id": "107-sci",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 44,
+      "ok": true
+    },
+    {
+      "id": "108-chi",
+      "questions": 48,
+      "expected": 48,
+      "flagged": 17,
+      "ok": true
+    },
+    {
+      "id": "108-engr",
+      "questions": 41,
+      "expected": 41,
+      "flagged": 15,
+      "ok": true
+    },
+    {
+      "id": "108-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 3,
+      "ok": true
+    },
+    {
+      "id": "108-math",
+      "questions": 26,
+      "expected": 26,
+      "flagged": 24,
+      "ok": true
+    },
+    {
+      "id": "108-soc",
+      "questions": 63,
+      "expected": 63,
+      "flagged": 49,
+      "ok": true
+    },
+    {
+      "id": "108-sci",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 42,
+      "ok": true
+    },
+    {
+      "id": "109-chi",
+      "questions": 48,
+      "expected": 48,
+      "flagged": 24,
+      "ok": true
+    },
+    {
+      "id": "109-engr",
+      "questions": 41,
+      "expected": 41,
+      "flagged": 5,
+      "ok": true
+    },
+    {
+      "id": "109-math",
+      "questions": 26,
+      "expected": 26,
+      "flagged": 24,
+      "ok": true
+    },
+    {
+      "id": "109-soc",
+      "questions": 63,
+      "expected": 63,
+      "flagged": 54,
+      "ok": true
+    },
+    {
+      "id": "109-sci",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 42,
+      "ok": true
+    },
+    {
+      "id": "110-chi",
+      "questions": 48,
+      "expected": 48,
+      "flagged": 16,
+      "ok": true
+    },
+    {
+      "id": "110-engr",
+      "questions": 41,
+      "expected": 41,
+      "flagged": 15,
+      "ok": true
+    },
+    {
+      "id": "110-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 4,
+      "ok": true
+    },
+    {
+      "id": "110-math",
+      "questions": 26,
+      "expected": 26,
+      "flagged": 25,
+      "ok": true
+    },
+    {
+      "id": "110-soc",
+      "questions": 63,
+      "expected": 63,
+      "flagged": 49,
+      "ok": true
+    },
+    {
+      "id": "110-sci",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 44,
+      "ok": true
+    },
+    {
+      "id": "111-chi",
+      "questions": 42,
+      "expected": 42,
+      "flagged": 18,
+      "ok": true
+    },
+    {
+      "id": "111-engr",
+      "questions": 43,
+      "expected": 43,
+      "flagged": 8,
+      "ok": true
+    },
+    {
+      "id": "111-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 3,
+      "ok": true
+    },
+    {
+      "id": "111-math",
+      "questions": 25,
+      "expected": 25,
+      "flagged": 24,
+      "ok": true
+    },
+    {
+      "id": "111-soc",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 41,
+      "ok": true
+    },
+    {
+      "id": "111-sci",
+      "questions": 50,
+      "expected": 50,
+      "flagged": 38,
+      "ok": true
+    },
+    {
+      "id": "112-chi",
+      "questions": 42,
+      "expected": 42,
+      "flagged": 17,
+      "ok": true
+    },
+    {
+      "id": "112-engr",
+      "questions": 43,
+      "expected": 43,
+      "flagged": 4,
+      "ok": true
+    },
+    {
+      "id": "112-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 4,
+      "ok": true
+    },
+    {
+      "id": "112-math",
+      "questions": 25,
+      "expected": 25,
+      "flagged": 23,
+      "ok": true
+    },
+    {
+      "id": "112-soc",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 38,
+      "ok": true
+    },
+    {
+      "id": "112-sci",
+      "questions": 50,
+      "expected": 50,
+      "flagged": 42,
+      "ok": true
+    },
+    {
+      "id": "113-chi",
+      "questions": 42,
+      "expected": 42,
+      "flagged": 15,
+      "ok": true
+    },
+    {
+      "id": "113-engr",
+      "questions": 43,
+      "expected": 43,
+      "flagged": 8,
+      "ok": true
+    },
+    {
+      "id": "113-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 4,
+      "ok": true
+    },
+    {
+      "id": "113-math",
+      "questions": 25,
+      "expected": 25,
+      "flagged": 21,
+      "ok": true
+    },
+    {
+      "id": "113-soc",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 35,
+      "ok": true
+    },
+    {
+      "id": "113-sci",
+      "questions": 50,
+      "expected": 50,
+      "flagged": 41,
+      "ok": true
+    },
+    {
+      "id": "114-chi",
+      "questions": 42,
+      "expected": 42,
+      "flagged": 18,
+      "ok": true
+    },
+    {
+      "id": "114-engr",
+      "questions": 43,
+      "expected": 43,
+      "flagged": 3,
+      "ok": true
+    },
+    {
+      "id": "114-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 3,
+      "ok": true
+    },
+    {
+      "id": "114-math",
+      "questions": 25,
+      "expected": 25,
+      "flagged": 24,
+      "ok": true
+    },
+    {
+      "id": "114-soc",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 39,
+      "ok": true
+    },
+    {
+      "id": "114-sci",
+      "questions": 50,
+      "expected": 50,
+      "flagged": 41,
+      "ok": true
+    },
+    {
+      "id": "115-chi",
+      "questions": 42,
+      "expected": 42,
+      "flagged": 15,
+      "ok": true
+    },
+    {
+      "id": "115-engr",
+      "questions": 43,
+      "expected": 43,
+      "flagged": 4,
+      "ok": true
+    },
+    {
+      "id": "115-engl",
+      "questions": 21,
+      "expected": 21,
+      "flagged": 3,
+      "ok": true
+    },
+    {
+      "id": "115-math",
+      "questions": 25,
+      "expected": 25,
+      "flagged": 23,
+      "ok": true
+    },
+    {
+      "id": "115-soc",
+      "questions": 54,
+      "expected": 54,
+      "flagged": 42,
+      "ok": true
+    },
+    {
+      "id": "115-sci",
+      "questions": 50,
+      "expected": 50,
+      "flagged": 36,
+      "ok": true
+    }
+  ]
+}
