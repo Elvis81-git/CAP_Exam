@@ -4,7 +4,7 @@
 // 同步才會啟用。還沒填之前，網站會自動用「離線體驗模式」運作
 // （成績只存在學生自己的瀏覽器）。部署步驟請看 README.md。
 // ============================================================
-const GAS_URL = "在此填入部署後的網址";
+const GAS_URL = "https://script.google.com/macros/s/AKfycbxt5H-KbwhrCQn8VjVr-mPzQCzfqm1QCgXt6b6AtraXs0lnXP2i5kbu6dlVIbaawlAvIg/exec";
 
 const SESSION_USER_KEY = "cap_exam_user";
 const DEMO_HISTORY_KEY = "cap_demo_history";
