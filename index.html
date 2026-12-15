@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國中教育會考歷屆試題線上練習</title>
+  <link rel="stylesheet" href="style.css?v=4" />
+  <script>
+    // Apply saved font size before first paint to avoid flash.
+    try {
+      var fs = localStorage.getItem("cap_font_size");
+      if (fs === "small" || fs === "large") document.documentElement.dataset.fontSize = fs;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- 頂部導覽列（登入後顯示） -->
+  <header id="topHeader" class="top-header hidden">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-badge">會考</span>
+        <span class="brand-title">國中教育會考歷屆試題線上練習</span>
+      </div>
+      <nav class="header-nav">
+        <button id="navExamBtn" class="nav-btn active" type="button">線上測驗</button>
+        <button id="navHistoryBtn" class="nav-btn" type="button">歷史紀錄與錯題本</button>
+      </nav>
+      <div class="user-info">
+        <div class="font-size-toggle" role="group" aria-label="字體大小">
+          <span class="font-size-label">字體</span>
+          <button type="button" class="font-size-btn" data-font-size="small">小</button>
+          <button type="button" class="font-size-btn" data-font-size="medium">中</button>
+          <button type="button" class="font-size-btn" data-font-size="large">大</button>
+        </div>
+        <span id="userGreeting" class="user-greeting"></span>
+        <button id="logoutBtn" class="btn btn-outline btn-sm" type="button">登出</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- 1. 登入 / 註冊畫面 -->
+    <section id="authView" class="view-section">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="auth-logo">會考題庫</div>
+          <h1>國中教育會考歷屆試題線上練習</h1>
+          <p class="auth-subtitle">國文、英文（閱讀／聽力）、數學、社會、自然・近四年度自動更新</p>
+        </div>
+
+        <div id="gasWarningBanner" class="alert alert-warning hidden">
+          <strong>尚未設定 GAS_URL：</strong>請先部署 <code>Code.gs</code> 並將網址填入 <code>app.js</code> 上方的 <code>GAS_URL</code>。您也可先使用下方「離線體驗模式」測試完整作答功能。
+        </div>
+
+        <div class="auth-tabs">
+          <button id="tabLogin" class="auth-tab active" type="button">學生登入</button>
+          <button id="tabRegister" class="auth-tab" type="button">註冊帳號</button>
+        </div>
+
+        <form id="authForm" class="auth-form">
+          <div class="form-group">
+            <label for="authAccount">帳號</label>
+            <input id="authAccount" type="text" placeholder="請輸入學號或自訂帳號" required autocomplete="username" />
+          </div>
+          <div class="form-group">
+            <label for="authPassword">練習登入碼</label>
+            <input id="authPassword" type="password" placeholder="自訂一組簡單登入碼即可，不要用常用密碼" required autocomplete="off" />
+            <p class="muted">登入碼只是避免登錯帳號、混到別人的成績紀錄，請勿使用其他網站的常用密碼。</p>
+          </div>
+          <div id="nameGroup" class="form-group hidden">
+            <label for="authName">學生姓名</label>
+            <input id="authName" type="text" placeholder="請輸入真實姓名" autocomplete="name" />
+          </div>
+          <div id="authError" class="alert alert-error hidden"></div>
+          <button id="authSubmitBtn" class="btn btn-primary btn-block" type="submit">登入系統</button>
+        </form>
+
+        <div class="auth-footer">
+          <button id="demoLoginBtn" class="btn btn-ghost btn-sm" type="button">使用離線體驗模式（不連線試算表）</button>
+          <div class="font-size-toggle" role="group" aria-label="字體大小">
+            <span class="font-size-label">字體</span>
+            <button type="button" class="font-size-btn" data-font-size="small">小</button>
+            <button type="button" class="font-size-btn" data-font-size="medium">中</button>
+            <button type="button" class="font-size-btn" data-font-size="large">大</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2A. 試卷選擇畫面 -->
+    <section id="selectView" class="view-section hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>選擇練習試卷</h2>
+            <p class="muted">請選擇年度與科目，系統將自動載入該份試題與歷史最高分紀錄。英文聽力可重聽，數學非選擇題為不計分的參考練習。</p>
+          </div>
+        </div>
+
+        <div class="selector-grid">
+          <div class="form-group">
+            <label for="yearSelect">年度</label>
+            <select id="yearSelect"></select>
+          </div>
+          <div class="form-group">
+            <label for="subjectSelect">科目</label>
+            <select id="subjectSelect"></select>
+          </div>
+        </div>
+
+        <div id="selectedExamStatus" class="exam-status-box"></div>
+
+        <div class="selector-actions">
+          <button id="startExamBtn" class="btn btn-primary btn-lg" type="button">開始作答</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>本年度所有科目</h3>
+        </div>
+        <div id="examOverviewGrid" class="overview-grid"></div>
+      </div>
+    </section>
+
+    <!-- 2B. 測驗作答畫面 -->
+    <section id="quizView" class="view-section hidden">
+      <div class="quiz-topbar card">
+        <div class="quiz-meta">
+          <div>
+            <span id="quizExamTitle" class="quiz-title"></span>
+            <span id="quizStudentName" class="quiz-student"></span>
+          </div>
+          <div class="quiz-stats">
+            <span id="quizProgressBadge" class="badge badge-blue">已作答 0 / 50</span>
+            <span id="quizTimerBadge" class="badge badge-gray">00:00</span>
+          </div>
+        </div>
+        <div class="quiz-controls">
+          <button id="referenceBtn" class="btn btn-outline btn-sm hidden" type="button">參考公式</button>
+          <button id="toggleViewModeBtn" class="btn btn-outline btn-sm" type="button">切換為全卷瀏覽</button>
+          <button id="quitExamBtn" class="btn btn-outline btn-sm" type="button">返回選單</button>
+          <button id="submitExamBtn" class="btn btn-primary btn-sm" type="button">交卷送出</button>
+        </div>
+      </div>
+
+      <div id="referencePanel" class="card hidden" style="margin-bottom:1rem;">
+        <div class="sidebar-title">參考公式（官方原卷）</div>
+        <a id="referenceLink" href="#" target="_blank" rel="noopener" title="點圖放大">
+          <img id="referenceImg" class="question-image" alt="參考公式" loading="lazy" />
+        </a>
+      </div>
+
+      <div class="quiz-layout">
+        <!-- 題號快速跳轉導覽列 -->
+        <aside class="quiz-sidebar card">
+          <div class="sidebar-title">題號導覽</div>
+          <div class="nav-legend">
+            <span><i class="dot dot-current"></i>目前</span>
+            <span><i class="dot dot-answered"></i>已答</span>
+            <span><i class="dot dot-empty"></i>未答</span>
+            <span><i class="dot dot-nonchoice"></i>非選參考</span>
+          </div>
+          <div id="questionNavGrid" class="question-nav-grid"></div>
+        </aside>
+
+        <!-- 題目內容區 -->
+        <div id="questionContainer" class="quiz-main"></div>
+      </div>
+    </section>
+
+    <!-- 3. 成績與錯題檢討畫面 -->
+    <section id="resultView" class="view-section hidden">
+      <div class="card result-summary-card">
+        <div class="result-header">
+          <div>
+            <span id="resultExamTitle" class="badge badge-blue"></span>
+            <h2>測驗結果與錯題檢討</h2>
+          </div>
+          <div id="syncStatusBadge" class="sync-badge"></div>
+        </div>
+
+        <div class="score-cards">
+          <div class="score-box score-main">
+            <div class="score-label">本次得分</div>
+            <div id="resultScore" class="score-value">0</div>
+            <div class="score-unit">/ 100 分</div>
+          </div>
+          <div class="score-box">
+            <div class="score-label">答對題數</div>
+            <div id="resultCorrect" class="score-value">0</div>
+            <div id="resultTotal" class="score-unit">/ 50 題</div>
+          </div>
+          <div class="score-box">
+            <div class="score-label">答錯題數</div>
+            <div id="resultWrongCount" class="score-value text-danger">0</div>
+            <div class="score-unit">題</div>
+          </div>
+          <div class="score-box">
+            <div class="score-label">正確率</div>
+            <div id="resultAccuracy" class="score-value">0%</div>
+            <div class="score-unit">作答統計</div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="retrySyncBtn" class="btn btn-outline hidden" type="button">重新同步至雲端</button>
+          <button id="retakeExamBtn" class="btn btn-outline" type="button">重新作答本卷</button>
+          <button id="backToSelectBtn" class="btn btn-primary" type="button">選擇其他試卷</button>
+          <button id="goToHistoryBtn" class="btn btn-outline" type="button">查看歷史紀錄與錯題本</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>本次錯誤題目列表</h3>
+          <span id="wrongListSubtitle" class="muted"></span>
+        </div>
+        <div id="resultWrongList" class="wrong-list"></div>
+      </div>
+
+      <div id="resultNonChoiceCard" class="card hidden">
+        <div class="card-header">
+          <h3>非選擇題參考練習（不計分）</h3>
+          <span class="muted">對照參考答案，檢查自己的解法</span>
+        </div>
+        <div id="resultNonChoiceList" class="wrong-list"></div>
+      </div>
+    </section>
+
+    <!-- 4. 個人歷史紀錄與錯題本分頁 -->
+    <section id="historyView" class="view-section hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>個人歷史紀錄與錯題本</h2>
+            <p class="muted">查看歷次練習成績，並依年度與科目篩選過往錯題。</p>
+          </div>
+          <button id="refreshHistoryBtn" class="btn btn-outline btn-sm" type="button">重新整理雲端紀錄</button>
+        </div>
+
+        <div class="history-stats" id="historyStats"></div>
+
+        <div class="filter-bar">
+          <div class="form-group">
+            <label for="filterYear">篩選年度</label>
+            <select id="filterYear"><option value="all">全部年度</option></select>
+          </div>
+          <div class="form-group">
+            <label for="filterSubject">篩選科目</label>
+            <select id="filterSubject"><option value="all">全部科目</option></select>
+          </div>
+        </div>
+
+        <div class="sub-tabs">
+          <button id="subTabRecords" class="sub-tab active" type="button">作答成績紀錄</button>
+          <button id="subTabMistakes" class="sub-tab" type="button">歷次錯題清單</button>
+        </div>
+
+        <div id="historyRecordsPanel"></div>
+        <div id="historyMistakesPanel" class="hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js?v=4"></script>
+</body>
+</html>
