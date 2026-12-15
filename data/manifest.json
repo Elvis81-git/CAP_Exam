@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T18:40:19.707025+00:00",
+  "generatedAt": "2026-12-15T19:16:45.685889+00:00",
   "source": "https://cap.rcpet.edu.tw/examination.html",
   "years": [
     "104",
@@ -53,7 +53,7 @@
       "subjectFullName": "國文科",
       "totalQuestions": 48,
       "examType": "multiple_choice",
-      "flaggedQuestions": 16,
+      "flaggedQuestions": 17,
       "path": "data/exams/104-chi.json"
     },
     {
@@ -67,7 +67,7 @@
       "subjectFullName": "英語科（閱讀）",
       "totalQuestions": 40,
       "examType": "multiple_choice",
-      "flaggedQuestions": 4,
+      "flaggedQuestions": 2,
       "path": "data/exams/104-engr.json"
     },
     {
@@ -137,7 +137,7 @@
       "subjectFullName": "國文科",
       "totalQuestions": 48,
       "examType": "multiple_choice",
-      "flaggedQuestions": 21,
+      "flaggedQuestions": 22,
       "path": "data/exams/105-chi.json"
     },
     {
@@ -151,7 +151,7 @@
       "subjectFullName": "英語科（閱讀）",
       "totalQuestions": 41,
       "examType": "multiple_choice",
-      "flaggedQuestions": 11,
+      "flaggedQuestions": 8,
       "path": "data/exams/105-engr.json"
     },
     {
@@ -221,7 +221,7 @@
       "subjectFullName": "國文科",
       "totalQuestions": 48,
       "examType": "multiple_choice",
-      "flaggedQuestions": 15,
+      "flaggedQuestions": 14,
       "path": "data/exams/106-chi.json"
     },
     {
@@ -235,7 +235,7 @@
       "subjectFullName": "英語科（閱讀）",
       "totalQuestions": 41,
       "examType": "multiple_choice",
-      "flaggedQuestions": 10,
+      "flaggedQuestions": 9,
       "path": "data/exams/106-engr.json"
     },
     {
@@ -263,7 +263,7 @@
       "subjectFullName": "數學科",
       "totalQuestions": 26,
       "examType": "multiple_choice",
-      "flaggedQuestions": 23,
+      "flaggedQuestions": 25,
       "path": "data/exams/106-math.json"
     },
     {
@@ -305,7 +305,7 @@
       "subjectFullName": "國文科",
       "totalQuestions": 48,
       "examType": "multiple_choice",
-      "flaggedQuestions": 15,
+      "flaggedQuestions": 18,
       "path": "data/exams/107-chi.json"
     },
     {
@@ -319,7 +319,7 @@
       "subjectFullName": "英語科（閱讀）",
       "totalQuestions": 41,
       "examType": "multiple_choice",
-      "flaggedQuestions": 5,
+      "flaggedQuestions": 2,
       "path": "data/exams/107-engr.json"
     },
     {
@@ -347,7 +347,7 @@
       "subjectFullName": "數學科",
       "totalQuestions": 26,
       "examType": "multiple_choice",
-      "flaggedQuestions": 25,
+      "flaggedQuestions": 27,
       "path": "data/exams/107-math.json"
     },
     {
@@ -403,7 +403,7 @@
       "subjectFullName": "英語科（閱讀）",
       "totalQuestions": 41,
       "examType": "multiple_choice",
-      "flaggedQuestions": 11,
+      "flaggedQuestions": 8,
       "path": "data/exams/108-engr.json"
     },
     {
@@ -431,7 +431,7 @@
       "subjectFullName": "數學科",
       "totalQuestions": 26,
       "examType": "multiple_choice",
-      "flaggedQuestions": 25,
+      "flaggedQuestions": 27,
       "path": "data/exams/108-math.json"
     },
     {
@@ -473,7 +473,7 @@
       "subjectFullName": "國文科",
       "totalQuestions": 48,
       "examType": "multiple_choice",
-      "flaggedQuestions": 24,
+      "flaggedQuestions": 27,
       "path": "data/exams/109-chi.json"
     },
     {
@@ -501,7 +501,7 @@
       "subjectFullName": "數學科",
       "totalQuestions": 26,
       "examType": "multiple_choice",
-      "flaggedQuestions": 25,
+      "flaggedQuestions": 26,
       "path": "data/exams/109-math.json"
     },
     {
@@ -613,7 +613,7 @@
       "subjectFullName": "自然科",
       "totalQuestions": 54,
       "examType": "multiple_choice",
-      "flaggedQuestions": 44,
+      "flaggedQuestions": 43,
       "path": "data/exams/110-sci.json"
     },
     {
@@ -627,7 +627,7 @@
       "subjectFullName": "國文科",
       "totalQuestions": 42,
       "examType": "multiple_choice",
-      "flaggedQuestions": 18,
+      "flaggedQuestions": 17,
       "path": "data/exams/111-chi.json"
     },
     {
@@ -641,7 +641,7 @@
       "subjectFullName": "英語科（閱讀）",
       "totalQuestions": 43,
       "examType": "multiple_choice",
-      "flaggedQuestions": 9,
+      "flaggedQuestions": 6,
       "path": "data/exams/111-engr.json"
     },
     {
@@ -683,7 +683,7 @@
       "subjectFullName": "社會科",
       "totalQuestions": 54,
       "examType": "multiple_choice",
-      "flaggedQuestions": 41,
+      "flaggedQuestions": 40,
       "path": "data/exams/111-soc.json"
     },
     {
@@ -711,7 +711,7 @@
       "subjectFullName": "國文科",
       "totalQuestions": 42,
       "examType": "multiple_choice",
-      "flaggedQuestions": 17,
+      "flaggedQuestions": 18,
       "path": "data/exams/112-chi.json"
     },
     {
@@ -725,7 +725,7 @@
       "subjectFullName": "英語科（閱讀）",
       "totalQuestions": 43,
       "examType": "multiple_choice",
-      "flaggedQuestions": 4,
+      "flaggedQuestions": 2,
       "path": "data/exams/112-engr.json"
     },
     {
@@ -795,7 +795,7 @@
       "subjectFullName": "國文科",
       "totalQuestions": 42,
       "examType": "multiple_choice",
-      "flaggedQuestions": 15,
+      "flaggedQuestions": 16,
       "path": "data/exams/113-chi.json"
     },
     {
@@ -809,7 +809,7 @@
       "subjectFullName": "英語科（閱讀）",
       "totalQuestions": 43,
       "examType": "multiple_choice",
-      "flaggedQuestions": 9,
+      "flaggedQuestions": 4,
       "path": "data/exams/113-engr.json"
     },
     {
@@ -837,7 +837,7 @@
       "subjectFullName": "數學科",
       "totalQuestions": 25,
       "examType": "multiple_choice",
-      "flaggedQuestions": 22,
+      "flaggedQuestions": 24,
       "path": "data/exams/113-math.json"
     },
     {
@@ -879,7 +879,7 @@
       "subjectFullName": "國文科",
       "totalQuestions": 42,
       "examType": "multiple_choice",
-      "flaggedQuestions": 17,
+      "flaggedQuestions": 19,
       "path": "data/exams/114-chi.json"
     },
     {
@@ -893,7 +893,7 @@
       "subjectFullName": "英語科（閱讀）",
       "totalQuestions": 43,
       "examType": "multiple_choice",
-      "flaggedQuestions": 7,
+      "flaggedQuestions": 5,
       "path": "data/exams/114-engr.json"
     },
     {
@@ -963,7 +963,7 @@
       "subjectFullName": "國文科",
       "totalQuestions": 42,
       "examType": "multiple_choice",
-      "flaggedQuestions": 16,
+      "flaggedQuestions": 14,
       "path": "data/exams/115-chi.json"
     },
     {
@@ -977,7 +977,7 @@
       "subjectFullName": "英語科（閱讀）",
       "totalQuestions": 43,
       "examType": "multiple_choice",
-      "flaggedQuestions": 6,
+      "flaggedQuestions": 4,
       "path": "data/exams/115-engr.json"
     },
     {
@@ -1033,7 +1033,7 @@
       "subjectFullName": "自然科",
       "totalQuestions": 50,
       "examType": "multiple_choice",
-      "flaggedQuestions": 37,
+      "flaggedQuestions": 36,
       "path": "data/exams/115-sci.json"
     }
   ]
