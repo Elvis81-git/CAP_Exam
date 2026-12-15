@@ -33,10 +33,12 @@
     "fraction_crop_likely": 515,
     "empty_option_text_image_likely": 172,
     "page_contains_images": 357,
-    "garbled_text_crop_likely": 321,
+    "garbled_text_crop_likely": 325,
     "superscript_subscript_crop_likely": 343,
     "figure_or_table_reference": 1144,
-    "formula_heavy_check_original": 148
+    "radical_crop_likely": 35,
+    "formula_heavy_check_original": 148,
+    "brace_crop_likely": 33
   },
   "problems": [],
   "legacy09Regression": null
