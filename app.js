@@ -55,6 +55,13 @@ function formatQuestionText(raw) {
   return safe;
 }
 
+function plainSummary(raw) {
+  return String(raw || "")
+    .replace(/<sup>(.*?)<\/sup>/g, "^$1")
+    .replace(/<sub>(.*?)<\/sub>/g, "_$1")
+    .replace(/\s+/g, " ");
+}
+
 function formatDuration(sec) {
   const m = String(Math.floor(sec / 60)).padStart(2, "0");
   const s = String(sec % 60).padStart(2, "0");
@@ -612,12 +619,12 @@ function buildQuestionCardHtml(q, idx, showPager, opts = {}) {
       ${q.audioIntro ? audioPlayerHtml(q.audioIntro, "本部分作答說明", { intro: true }) : ""}
       ${groupHtml}
       ${questionImageHtml(q, opts)}
-      ${(q.qualityFlags && q.qualityFlags.length) ? `<div class="figure-note">${q.image || q.groupImage ? "上圖為官方原卷裁切，點圖可放大；" : "本題含圖表／公式或圖片選項，文字擷取可能不完整，請"}對照 <a href="${state.currentExam.sourceExamPdf}" target="_blank" rel="noopener">官方原卷 PDF</a>（第 ${(q.sourcePages || []).join("、")} 頁）。</div>` : ""}
+      ${(q.qualityFlags && q.qualityFlags.length) ? `<div class="figure-note">${q.image || q.groupImage ? "上圖為官方原卷裁切，點圖可放大；" : "本題含圖表／公式或圖片選項，文字擷取可能不完整，請"}對照 <a href="${state.currentExam.sourceExamPdf}" target="_blank" rel="noopener">官方原卷 PDF</a>${(q.sourcePages && q.sourcePages.length) ? `（第 ${q.sourcePages.join("、")} 頁）` : ""}。</div>` : ""}
       <div class="question-header">
         <span class="question-num-badge">第 ${q.number} 題</span>
         ${nonChoice ? '<span class="badge badge-warning">參考練習（不計分）</span>' : ""}
       </div>
-      ${hasCrop && !nonChoice ? "" : `<div class="question-stem">${formatQuestionText(q.question)}</div>`}
+      ${hasCrop ? "" : `<div class="question-stem">${formatQuestionText(q.question)}</div>`}
       ${q.audio ? audioPlayerHtml(q.audio, "聽力音檔") : ""}
       ${bodyHtml}
       ${pagerHtml}
@@ -732,7 +739,7 @@ async function handleSubmitExam() {
     } else {
       wrongList.push({
         number: q.number,
-        summary: q.question.replace(/\s+/g, " ").slice(0, 120) + (q.question.length > 120 ? "..." : ""),
+        summary: plainSummary(q.question).slice(0, 120) + (q.question.length > 120 ? "..." : ""),
         fullQuestion: q.question,
         groupStem: q.groupStem || "",
         options: q.options,
@@ -808,7 +815,7 @@ async function handleSubmitExam() {
           </div>
           ${q.groupStem && !q.groupImage ? `<div class="group-stem-box">${formatQuestionText(q.groupStem)}</div>` : ""}
           ${questionImageHtml(q)}
-          <div class="question-stem" style="margin-bottom:0.5rem;">${formatQuestionText(q.question)}</div>
+          ${q.image ? "" : `<div class="question-stem" style="margin-bottom:0.5rem;">${formatQuestionText(q.question)}</div>`}
           ${q.audio ? audioPlayerHtml(q.audio, "聽力音檔") : ""}
           ${q.referenceAnswer
             ? `<div class="reference-answer"><div class="reference-answer-title">參考答案</div>${formatQuestionText(q.referenceAnswer)}</div>`

@@ -535,6 +535,8 @@ button {
 
 .nav-legend {
   display: flex;
+  flex-wrap: wrap;
+  white-space: nowrap;
   gap: 0.75rem;
   font-size: 0.8rem;
   color: var(--text-muted);
@@ -1076,4 +1078,20 @@ button {
   .audio-play-btn {
     width: 100%;
   }
+}
+
+/* nowrap fixes (Gemini scan): top buttons / legend / sidebar */
+.btn, .nav-btn, .font-size-btn, .font-size-label, .brand, .user-greeting, .question-num-badge, .badge { white-space: nowrap; }
+.header-inner { flex-wrap: nowrap; }
+.header-nav, .user-info, .font-size-toggle { flex-shrink: 0; }
+.quiz-sidebar { min-width: 0; }
+@media (max-width: 520px) {
+  .header-inner { flex-wrap: wrap; }
+  .brand { font-size: 0.95rem; }
+  .nav-btn { padding: 0.42rem 0.55rem; font-size: 0.88rem; }
+  .font-size-btn { padding: 0.24rem 0.42rem; }
+  .user-info { gap: 0.4rem; }
+}
+@media (max-width: 1280px) {
+  .quiz-layout { grid-template-columns: 230px minmax(0, 1fr); }
 }
