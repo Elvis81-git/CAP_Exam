@@ -156,6 +156,10 @@ def clean(text):
     # \u001b in 106-chi Q30 option D); keep newline/tab.
     text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]", "",
                   text or "")
+    # Private-use glyphs are footnote markers (\uf026) / icon fonts in
+    # these PDFs; they render as tofu boxes. Zero-width chars too.
+    # (Circled digits are parked above U+F0000, outside this range.)
+    text = re.sub(r"[\ue000-\uf8ff\u200b-\u200d\ufeff\ufffd]", " ", text)
     text = _unpark_enclosed(
         unicodedata.normalize("NFKC", _park_enclosed(text or "")))
     text = text.replace("\u00ad", "").replace("ˉ", " ")
@@ -421,9 +425,12 @@ def pdf_pages(path):
                         continue
                     if x1 < r.x0 - 4 or x0 > r.x1 + 4:
                         continue
-                    if above and -2 <= r.y0 - y1 <= 6:
+                    # Fraction digit bboxes overlap the bar itself
+                    # (106-math Q6: bar y=279, denominator y0=276),
+                    # so allow several points of overlap.
+                    if above and -8 <= r.y0 - y1 <= 8:
                         return True
-                    if not above and -2 <= y0 - r.y1 <= 6:
+                    if not above and -8 <= y0 - r.y1 <= 8:
                         return True
                 return False
             if _near(True) and _near(False):
@@ -548,6 +555,22 @@ def clean_leakage(text):
         r"(?:\n|\s)(?=(?:請閱讀以下|閱讀以下短文|請閱讀下列|閱讀下列敘述|"
         r"請回答第\s*\d+\s*[~～\-–—]\s*\d+\s*題|"
         r"回答第\s*\d+\s*[~～\-–—]\s*\d+\s*題))", t)[0]
+    # Next-group announcement glued directly onto the option with no
+    # separator (108-chi Q46 D: "...皆可生長以下是兩篇...回答47~48題:").
+    m = re.search(
+        r"(請閱讀以下|閱讀以下|請閱讀下列|閱讀下列|"
+        r"以下是[^，。]{0,14}(?:短文|文章|選文)|二、題組|題組[:：])"
+        r"[^。]{0,34}回答\s*\d+\s*[~～\-–—]\s*\d+\s*題", t)
+    if m and m.start() >= 4:
+        t = t[:m.start()]
+    # English-reading group range marker absorbed into the last
+    # option ("...that day. likely 可能 (28-31)"): cut the marker and
+    # any footnote gloss stranded before it.
+    m = re.search(r"\s*\(\d{1,2}\s*[-~～]\s*\d{1,2}\)", t)
+    if m and m.start() >= 2:
+        t = t[:m.start()]
+        t = re.sub(r"(?<=[。．.!！?？])\s*[A-Za-z][A-Za-z ]{0,24}"
+                   r"[\u4e00-\u9fff]{2,4}\s*$", "", t)
     # Trailing standalone page number on its own line/paragraph.
     t = re.sub(r"\s*\n\s*\d{1,2}\s*$", "", t)
     t = re.sub(r"(?<=[。．.!！?？])\s*\d{1,2}\s*$", "", t) \
@@ -570,6 +593,45 @@ def _exotic_count(text):
         n += 1
     return n
 
+def _truncate_leaked_last_option(options):
+    """Last option absorbed the next passage/figure text.
+
+    Gemini scan: 26 questions where opt_D contains the whole next
+    reading passage glued after a short complete option (104-chi
+    Q35/Q37, 105-engr Q22...). Truncate only on strong evidence;
+    uncertain cases keep their text and get a crop via _is_garbled.
+    """
+    if len(options) < 3:
+        return options
+    last_key = sorted(options)[-1]
+    last = options[last_key]
+    others = [options[k] for k in sorted(options)[:-1]]
+    lens = [len(o) for o in others]
+    if not lens or max(lens) == 0 or max(lens) >= 80:
+        return options
+    if len(last) <= 120 or len(last) <= 3 * max(lens):
+        return options
+    avg = sum(lens) / len(lens)
+    cut = None
+    first_line = last.split("\n")[0].strip()
+    if 4 <= len(first_line) <= max(lens) * 2 + 15 \
+            and len(first_line) < len(last) / 2:
+        cut = first_line
+    elif len(set(lens)) == 1 and lens[0] >= 4:
+        # A-C identical length (common in chi): D's real option is
+        # the same length, passage starts right after it.
+        cut = last[:lens[0]].strip()
+    else:
+        lo, hi = int(avg * 0.6), int(avg * 2.2) + 20
+        m = re.search(r"[。！？.!?]", last[lo:hi])
+        if m:
+            cut = last[:lo + m.start() + 1].strip()
+    if cut and len(cut) >= 2:
+        options = dict(options)
+        options[last_key] = cut
+    return options
+
+
 def split_options(body, n_options=4):
     seq = option_sequence(body, n_options)
     if len(seq) != n_options:
@@ -585,6 +647,7 @@ def split_options(body, n_options=4):
                 raw, {k: v for k, v in options.items()})
         options[m.group(1)] = restore_scripts(
             clean_leakage(join_lines(raw)))
+    options = _truncate_leaked_last_option(options)
     return question, options, list(options)
 
 
@@ -717,6 +780,36 @@ def _is_garbled(q):
     # Circled numbers lost leaving duplicated words:
     # "算法與算法" for 算法①與算法② (113-math Q24).
     if re.search(r"([\u4e00-\u9fff]{2})與\1", stem):
+        return True
+    # Last option absorbed the next passage/figure text and the
+    # truncator could not confidently cut it (104-chi Q37 D is
+    # 789 chars against 23-char A-C): crop hides the polluted text.
+    _opts = q.get("options", {})
+    if len(_opts) >= 3:
+        _last = clean(_opts[sorted(_opts)[-1]])
+        _others = [len(clean(_opts[k])) for k in sorted(_opts)[:-1]]
+        if _others and 0 < max(_others) < 80 and len(_last) > 120 \
+                and len(_last) > 3 * max(_others):
+            return True
+    # Fraction options flattened to digit pairs: probability /
+    # arithmetic questions whose options are all "1 5"-style pairs
+    # (106-math Q6, 108-math Q1/Q14, 109-math Q3, 113-math Q6).
+    _raw = [clean(v) for v in _opts.values()]
+    if len(_raw) == 4 and all(
+            re.fullmatch(r"-?\d+ -?\d+", o) for o in _raw) \
+            and re.search(r"機率|算式|分數|之值為何", stem):
+        return True
+    # Fraction with variable denominator flattened and inverted:
+    # "最簡分數分別為 10 a 、18 b" for a/10, b/18 (113-math Q15).
+    if "分數" in stem and re.search(r"\d+\s+[a-z]\s*[、,，]", stem):
+        return True
+    # Stem refers to a poem/passage that extraction dropped
+    # entirely (110-chi Q6: poem box garbled away, only the
+    # question sentence remains, no group stem): crop shows it.
+    if not clean(q.get("groupStem", "")) \
+            and len(clean(q.get("question", ""))) < 55 \
+            and re.search(r"這首詩|本詩|本文|上文|右側|左側",
+                          q.get("question", "")):
         return True
     # Duplicate options (whitespace-insensitive): extraction lost the
     # distinguishing part (fraction bar, exponent, sign, waveform).
@@ -1291,9 +1384,6 @@ def generate_crops(pdf_path, exam, source_exam_id, image_cache):
                 made += 1
             else:
                 failures.append(f"{exam['id']}: reference crop failed")
-        if not flagged:
-            return made, failures
-
         # Group-stem figures: one shared crop per announced group.
         # Many groups extract as a bare announcement ("請閱讀以下
         # 短文,並回答38~39題:") with the passage missing or absorbed
@@ -1304,16 +1394,33 @@ def generate_crops(pdf_path, exam, source_exam_id, image_cache):
         for q in questions:
             stem = q.get("groupStem") or ""
             ranges = [(int(a), int(b)) for a, b in re.findall(
-                r"(\d{1,2})\s*[~～\-–—]\s*(\d{1,2})\s*題", stem)]
+                r"(\d{1,2})\s*[~～\-–—至]\s*(\d{1,2})\s*題", stem)]
+            # English reading announces groups as "(23-24)" only.
+            ranges += [(int(a), int(b)) for a, b in re.findall(
+                r"\((\d{1,2})\s*[-~～]\s*(\d{1,2})\)", stem)]
             ranges = [(a, b) for a, b in ranges
-                      if 1 <= a <= b <= 60 and b - a <= 5]
+                      if 1 <= a <= b <= 70 and b - a <= 5]
             if ranges:
                 # Section header (33~48) + subgroup (33~34): smallest.
                 first, last_n = min(ranges, key=lambda r: r[1] - r[0])
-                if True:
-                    groups.setdefault((first, last_n), stem)
+                groups.setdefault((first, last_n), stem)
             elif stem and len(stem) > 30:
                 groups.setdefault((q["number"], q["number"]), stem)
+        # Groups announced in the PDF but lost in text extraction:
+        # the first chi group each year keeps only the section
+        # header as its stem ("二、題組:(33~48題)"), so stem-derived
+        # ranges miss it entirely (110-chi Q33-34 passage missing).
+        # Crop every PDF group marker with a plausible span.
+        for g in group_markers:
+            a, b = g["start"], g["end"]
+            if 1 <= a < b <= 70 and b - a <= 5 \
+                    and a in markers \
+                    and g["line"]["key"] < markers[a]["key"]:
+                stem = next((q.get("groupStem") or ""
+                             for q in questions
+                             if a <= q["number"] <= b
+                             and q.get("groupStem")), "")
+                groups.setdefault((a, b), stem)
         for (first, last_n), stem in sorted(groups.items()):
             nums = [n for n in range(first, last_n + 1)
                     if any(q["number"] == n for q in questions)]
@@ -1344,6 +1451,18 @@ def generate_crops(pdf_path, exam, source_exam_id, image_cache):
                 elif first == 1 and first in markers:
                     ok = render_crop(
                         doc, _segment_parts(doc, None, markers[first]),
+                        dest)
+                if not ok and gm is not None and last_n in markers:
+                    # Side-by-side layout (108-engr Q16-17 poem in
+                    # the left column, questions on the right): the
+                    # announcement-to-first-question slice is a few
+                    # points tall. Crop through the group's last
+                    # question instead so the passage is included.
+                    ok = render_crop(
+                        doc,
+                        _segment_parts(
+                            doc, gm["line"],
+                            next_boundary(markers[last_n])),
                         dest)
             if ok:
                 made += 1
