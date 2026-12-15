@@ -152,6 +152,10 @@ def _unpark_enclosed(text):
 
 
 def clean(text):
+    # Strip C0/C1 control characters (extraction artefacts such as
+    # \u001b in 106-chi Q30 option D); keep newline/tab.
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]", "",
+                  text or "")
     text = _unpark_enclosed(
         unicodedata.normalize("NFKC", _park_enclosed(text or "")))
     text = text.replace("\u00ad", "").replace("ˉ", " ")
@@ -172,6 +176,115 @@ def join_lines(text):
             buf += line if cjk else " " + line
         parts.append(clean(buf))
     return "\n".join(parts)
+
+
+_ELEMENTS = {
+    "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg",
+    "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca", "Cr", "Mn", "Fe",
+    "Co", "Ni", "Cu", "Zn", "Br", "Ag", "Sn", "I", "Ba", "Pt", "Au",
+    "Hg", "Pb",
+}
+_CHEM_BLACKLIST = {"B2B", "B2C", "C2C", "O2O", "P2P"}
+
+
+def _chem_token_sub(m):
+    token = m.group(0)
+    if token in _CHEM_BLACKLIST:
+        return token
+    parts = re.findall(r"[A-Z][a-z]?|\d+", token)
+    if "".join(parts) != token:
+        return token
+    elems = [p for p in parts if not p.isdigit()]
+    if len(elems) < 2 or not any(p.isdigit() for p in parts):
+        return token
+    if any(e not in _ELEMENTS for e in elems):
+        return token
+    return re.sub(r"([A-Za-z])(\d+)", r"\1<sub>\2</sub>", token)
+
+
+def restore_scripts(text):
+    """Restore flattened super/subscripts as <sup>/<sub> (conservative)."""
+    t = text or ""
+    if not t:
+        return t
+    # Scientific notation: × 10 13 / × 10– 7 (minus is the exponent sign).
+    t = re.sub(r"(×\s*10)\s*[-–−]\s*(\d{1,2})(?!\d)",
+               r"\1<sup>-\2</sup>", t)
+    t = re.sub(r"(×\s*10)\s+(\d{1,2})"
+               r"(?=\s*(?:[，。,;；)）]|$|[\u4e00-\u9fff]"
+               r"|(?:ppb|ppm|kgf|kg|cm|mm|km|mol|Pa|m|L|W|J|g)\b))",
+               r"\1<sup>\2</sup>", t)
+    # Standalone 10–7 before a CJK unit (en-dash is not a range here).
+    t = re.sub(r"\b10\s*[–−]\s*(\d{1,2})(?=\s*[\u4e00-\u9fff])",
+               r"10<sup>-\1</sup>", t)
+    # Unit negative exponents after a middle dot: W · m- 2 · °C - 1,
+    # g · cm-3, kg ∙ m–3. The dot requirement keeps variable
+    # subtraction like "m - 2" untouched.
+    t = re.sub(r"°C\s*[-–−]\s*1\b", "°C<sup>-1</sup>", t)
+    t = re.sub(r"([·∙・]\s*)(cm|mm|km|mol|kg|m|g|s|h|W|J|Pa|K|L)"
+               r"\s*[-–−]\s*([123])\b", r"\1\2<sup>-\3</sup>", t)
+    # Area/volume: "100 m 2" (number + unit + bare 2/3 before CJK/end).
+    t = re.sub(r"(\d+(?:\.\d+)?\s*)(cm|mm|km|m)\s+([23])"
+               r"(?=\s*(?:[，。,;；?？)）]|$|[\u4e00-\u9fff]))",
+               r"\1\2<sup>\3</sup>", t)
+    # Area unit without a leading number: "面積應設計為多少 m 2?"
+    # (115 化工群專業一 Q50).
+    t = re.sub(r"(?<=[\u4e00-\u9fff]\s)(cm|mm|km|m)\s+([23])"
+               r"(?=\s*[?？，。,;；)）])", r"\1<sup>\2</sup>", t)
+    # Unit exponent after a slash: "10 m / s 2", "210 kgf / cm 2",
+    # "g / m 2", "9.0 g / cm 3", "43 kg / mm 2", "10 rad / s 2",
+    # "10 m/s 2". Require a number/unit before the slash so plain
+    # division of variables is untouched.
+    t = re.sub(r"((?:\d+(?:\.\d+)?|kgf|rad|kg|cm|mm|km|mol|Pa|Wb|N|W|J|m|g|s|個)"
+               r"\s*/\s*)(cm|mm|km|m|s|h)\s+([23])(?!\d)",
+               r"\1\2<sup>\3</sup>", t)
+    # Glued volume/area after a number: "0.00314 m3 ∙ s-1" (115
+    # 化工群專業一 Q45 group stem), "5 cm3". The following-context
+    # requirement keeps model names like "M3" (no leading number)
+    # and codes like "3m3" alone.
+    t = re.sub(r"(\d+(?:\.\d+)?\s*)(cm|mm|km|m)([23])"
+               r"(?=\s*(?:[，。,;；)）·∙・]|$|[\u4e00-\u9fff]))",
+               r"\1\2<sup>\3</sup>", t)
+    # Glued unit exponent after a slash at option end:
+    # "30 g/cm3" (114 CAP sci Q11 option D).
+    t = re.sub(r"(/\s*)(cm|mm|km|m)([23])"
+               r"(?=\s*(?:[，。,;；)）]|$|[\u4e00-\u9fff]))",
+               r"\1\2<sup>\3</sup>", t)
+    # Radical lost before an electrical unit: "220 3 V" for 220√3 V
+    # (112 電機類專業二 Q30), options "5 2 A" for 5√2 A. A bare
+    # single digit 2-9 between a number and V/A/Ω is the radicand;
+    # the √ itself is a vector drawing in these papers.
+    t = re.sub(r"(?<![\d.])(\d+(?:\.\d+)?)\s+([2-9])\s+(V|A|Ω)(?![A-Za-z])",
+               r"\1√\2 \3", t)
+    # log base: log 10 ( x ) -> log<sub>10</sub>( x )
+    t = re.sub(r"\blog\s+(2|3|5|10)\s*\(", r"log<sub>\1</sub>(", t)
+    # Chemical formulas, spaced first: C 3 H 8 / C 2 H 6 / CH 4 / CO 2.
+    def _spaced_pair(m):
+        e1, n1, e2, n2 = m.groups()
+        if e1 in _ELEMENTS and e2 in _ELEMENTS:
+            return f"{e1}<sub>{n1}</sub>{e2}<sub>{n2}</sub>"
+        return m.group(0)
+    # Note: \b fails between a digit and a CJK character (both are
+    # word characters), so "0.1 M AgNO3標準水溶液" (113 化工群專業二
+    # Q49 group stem) was missed. Use ASCII-only boundaries instead.
+    t = re.sub(r"(?<![A-Za-z0-9])([A-Z][a-z]?)\s+(\d{1,2})\s+"
+               r"([A-Z][a-z]?)\s+(\d{1,2})(?![A-Za-z0-9])",
+               _spaced_pair, t)
+    t = re.sub(r"(?<![A-Za-z0-9])(CH|CO|NH|SO|NO)\s+(\d)(?![A-Za-z0-9])",
+               r"\1<sub>\2</sub>", t)
+    t = re.sub(r"(?<![A-Za-z0-9])H\s+2\s+(O|S)(?![A-Za-z0-9])",
+               r"H<sub>2</sub>\1", t)
+    # Chemical formulas, compact: CO2, H2SO4, C8H18 (validated elements).
+    t = re.sub(r"(?<![A-Za-z0-9])(?:[A-Z][a-z]?\d*){2,}(?![A-Za-z0-9])",
+               _chem_token_sub, t)
+    # Single-element diatomic formulas.
+    t = re.sub(r"(?<![A-Za-z0-9])(H|O|N|F|Cl|Br|I)(2)(?![A-Za-z0-9])",
+               r"\1<sub>\2</sub>", t)
+    # Coefficient + variable power: 27t 2 + 52t -> 27t<sup>2</sup> + 52t.
+    t = re.sub(r"\b(\d+)([a-z])\s+([2-9])(?=\s*[+\-−=,，。])",
+               r"\1\2<sup>\3</sup>", t)
+    return t
+
 
 
 # Page header/footer furniture. Extraction often merges furniture into the
@@ -420,11 +533,49 @@ def _strip_trailing_figure_labels(raw_d, other_options):
     return head
 
 
+
+def clean_leakage(text):
+    """Remove page-number / broadcast-end leakage from extracted text.
+
+    Last option on a page often absorbs the printed page number
+    ("Parents.\n5", "英國\n13": 43+14 questions in Gemini scan) and
+    listening last options absorb 聽力試題播音完畢. Also cut
+    next-group announcements absorbed into an option tail."""
+    t = text or ""
+    t = re.split(r"聽力試題播音完畢|播音完畢", t)[0]
+    # Next-group announcement absorbed after a complete option.
+    t = re.split(
+        r"(?:\n|\s)(?=(?:請閱讀以下|閱讀以下短文|請閱讀下列|閱讀下列敘述|"
+        r"請回答第\s*\d+\s*[~～\-–—]\s*\d+\s*題|"
+        r"回答第\s*\d+\s*[~～\-–—]\s*\d+\s*題))", t)[0]
+    # Trailing standalone page number on its own line/paragraph.
+    t = re.sub(r"\s*\n\s*\d{1,2}\s*$", "", t)
+    t = re.sub(r"(?<=[。．.!！?？])\s*\d{1,2}\s*$", "", t) \
+        if "\n" in t else t
+    return t.strip(" \n")
+
+
+def _exotic_count(text):
+    """Chars from scripts that never occur in CAP papers (Indic,
+    Arabic, Thai, Hebrew...): extraction garble of a figure/font
+    region, e.g. 110-chi Q6 poem box and Q33/Q38 table options."""
+    n = 0
+    for c in text or "":
+        o = ord(c)
+        if o < 0x250 or 0x2E80 <= o <= 0x9FFF or 0xF900 <= o <= 0xFAFF \
+                or 0xFF00 <= o <= 0xFFEF or 0x2000 <= o <= 0x2BFF \
+                or 0x3040 <= o <= 0x30FF or 0x3100 <= o <= 0x312F \
+                or 0x3200 <= o <= 0x32FF or 0x370 <= o <= 0x3FF:
+            continue
+        n += 1
+    return n
+
 def split_options(body, n_options=4):
     seq = option_sequence(body, n_options)
     if len(seq) != n_options:
         return clean(body), {}, [m.group(1) for m in seq]
-    question = join_lines(body[:seq[0].start()])
+    question = restore_scripts(clean_leakage(
+        join_lines(body[:seq[0].start()])))
     options = {}
     for i, m in enumerate(seq):
         end = seq[i + 1].start() if i < len(seq) - 1 else len(body)
@@ -432,7 +583,8 @@ def split_options(body, n_options=4):
         if i == len(seq) - 1:
             raw = _strip_trailing_figure_labels(
                 raw, {k: v for k, v in options.items()})
-        options[m.group(1)] = join_lines(raw)
+        options[m.group(1)] = restore_scripts(
+            clean_leakage(join_lines(raw)))
     return question, options, list(options)
 
 
@@ -545,6 +697,26 @@ def _is_garbled(q):
     # or vanish entirely (110 math Q3). Papers where { extracts
     # as text keep it and are not flagged by this rule.
     if "聯立方程式" in stem and "{" not in stem:
+        return True
+    # Exotic-script garble (figure/font region extracted as random
+    # Indic/Arabic/Thai glyphs): 110-chi Q6/Q33/Q38.
+    if _exotic_count(text) >= 6 or _exotic_count(
+            q.get("groupStem", "")) >= 6:
+        return True
+    # Side-box two-column interleave: stem refers to 右列/左列資料
+    # and the box text is woven into stem/options (115-chi Q4).
+    if re.search(r"[左右]列", stem):
+        return True
+    # Fraction flattened into stem/option text: "( 3 2 × 4 )",
+    # "含量的3 2" (105-math Q2, 115-sci Q49).
+    if re.search(r"\(\s*\d+\s+\d+\s*[×÷+\-−]", stem):
+        return True
+    for opt in q.get("options", {}).values():
+        if re.search(r"的\d+\s+\d+\s*$", clean(opt)):
+            return True
+    # Circled numbers lost leaving duplicated words:
+    # "算法與算法" for 算法①與算法② (113-math Q24).
+    if re.search(r"([\u4e00-\u9fff]{2})與\1", stem):
         return True
     # Duplicate options (whitespace-insensitive): extraction lost the
     # distinguishing part (fraction bar, exponent, sign, waveform).
@@ -666,16 +838,23 @@ def parse_questions(pages, year, expected, text_key="text", n_options=4):
                     r"(?:\n\s*\n\s*|\s)(?=(?:\(\d{1,2}\s*[-~～]\s*\d{1,2}\)\s*[A-Z\u4e00-\u9fff]|"
                     r"[一二三四五六七八九十]+[、.]|"
                     r"第[一二三四五六七八九十\d]+部分|題組|閱讀|依據|請閱讀|回答|"
-                    r"請閱讀|下文|下列文章|[ⅠⅡⅢⅣⅤ▲●]))",
+                    r"請閱讀|閱讀以下|閱讀下列|下文|下列文章|[ⅠⅡⅢⅣⅤ▲●]|"
+                    r"\(\d{1,2}\s*[-~～]\s*\d{1,2}\)))",
                     after_d,
                 )
                 if split:
                     trailing = clean(after_d[split.start():])
-                    options["D"] = join_lines(after_d[:split.start()])
+                    options["D"] = restore_scripts(clean_leakage(
+                        join_lines(after_d[:split.start()])))
+        gs = restore_scripts(clean_leakage(join_lines(pending_group))) \
+            if pending_group and (
+                group_range is None
+                or group_range[0] <= n <= group_range[1]) else ""
+        if gs and group_range is None and "回答內容" in gs[:20]:
+            gs = ""  # absorbed table header, not this question's passage
         questions.append({
             "number": n,
-            "groupStem": join_lines(pending_group) if pending_group and (
-                group_range is None or group_range[0] <= n <= group_range[1]) else "",
+            "groupStem": gs,
             "question": question,
             "options": options,
             "_optionsFound": found,
@@ -1083,22 +1262,30 @@ def generate_crops(pdf_path, exam, source_exam_id, image_cache):
         out_dir = image_cache / source_exam_id
         rel_dir = f"data/images/{source_exam_id}"
 
-        # Reference-formula box (math A/B/C; generic detection): crop as
-        # an exam-level image students can open during the exam, like the
-        # printed paper. Q1's own crop starts at Q1, below the box.
-        ref_words = ("參考公式", "公式表", "常數表", "週期表")
+        # Reference-formula page (CAP math): printed on the LAST
+        # page under a 參考公式： heading; the cover merely mentions
+        # it ("試題本的最後一頁附有參考公式..."), which the old
+        # detection cropped instead. Pick the heading on the
+        # highest page and always re-render (a stale wrong
+        # reference.webp may already sit in the image cache).
         ref_candidates = [
             l for l in pdf_lines(doc, first_page=0)
-            if l["page"] <= 1 and any(w in l["text"] for w in ref_words)
-            and (1 not in markers or l["key"] < markers[1]["key"])]
-        # Prefer the box heading on page 2 over cover-page mentions
-        # ("試題本內附有參考公式...") on page 1.
-        ref_line = next((l for l in ref_candidates if l["page"] >= 1),
-                        ref_candidates[0] if ref_candidates else None)
-        if ref_line is not None and 1 in markers:
+            if l["page"] >= 1
+            and clean(l["text"]).startswith("參考公式")]
+        if ref_candidates:
+            ref_line = max(ref_candidates, key=lambda l: l["key"])
             dest = out_dir / "reference.webp"
-            ok = _valid_image(dest) or render_crop(
-                doc, _segment_parts(doc, ref_line, markers[1]), dest)
+            page_lines = [l for l in pdf_lines(doc, first_page=0)
+                          if l["page"] == ref_line["page"]
+                          and l["y0"] >= ref_line["y0"]
+                          and not re.fullmatch(r"\d{1,2}",
+                                               clean(l["text"]))]
+            y1 = max((l["y1"] for l in page_lines),
+                     default=ref_line["y1"] + 300) + 12
+            ok = render_crop(
+                doc, [(ref_line["page"],
+                       max(CROP_TOP - 10, ref_line["y0"] - 3), y1)],
+                dest)
             if ok:
                 exam["referenceImage"] = f"{rel_dir}/reference.webp"
                 made += 1
@@ -1107,22 +1294,44 @@ def generate_crops(pdf_path, exam, source_exam_id, image_cache):
         if not flagged:
             return made, failures
 
-        # Group-stem figures: one shared crop per group.
+        # Group-stem figures: one shared crop per announced group.
+        # Many groups extract as a bare announcement ("請閱讀以下
+        # 短文,並回答38~39題:") with the passage missing or absorbed
+        # into a sibling crop / previous option D (Gemini scan: 6
+        # groups fully missing, 40+ absorbed), so crop every group
+        # whose stem announces a range, however short the stem is.
         groups = {}
         for q in questions:
             stem = q.get("groupStem") or ""
-            if stem and len(stem) > 30:
-                m = re.search(r"\((\d{1,2})\s*[-~～]\s*(\d{1,2})\)", stem)
-                key = f"range{m.group(1)}-{m.group(2)}" if m else stem
-                groups.setdefault(key, []).append(q["number"])
-        for stem, nums in groups.items():
-            first, last_n = min(nums), max(nums)
+            ranges = [(int(a), int(b)) for a, b in re.findall(
+                r"(\d{1,2})\s*[~～\-–—]\s*(\d{1,2})\s*題", stem)]
+            ranges = [(a, b) for a, b in ranges
+                      if 1 <= a <= b <= 60 and b - a <= 5]
+            if ranges:
+                # Section header (33~48) + subgroup (33~34): smallest.
+                first, last_n = min(ranges, key=lambda r: r[1] - r[0])
+                if True:
+                    groups.setdefault((first, last_n), stem)
+            elif stem and len(stem) > 30:
+                groups.setdefault((q["number"], q["number"]), stem)
+        for (first, last_n), stem in sorted(groups.items()):
+            nums = [n for n in range(first, last_n + 1)
+                    if any(q["number"] == n for q in questions)]
+            if not nums:
+                continue
             name = f"group{first}-{last_n}.webp"
             dest = out_dir / name
             gm_candidates = [g for g in group_markers
-                             if g["start"] <= first and g["end"] >= last_n
+                             if g["start"] == first and g["end"] == last_n
                              and (first not in markers
                                   or g["line"]["key"] < markers[first]["key"])]
+            if not gm_candidates:
+                gm_candidates = [g for g in group_markers
+                                 if g["start"] <= first
+                                 and g["end"] >= last_n
+                                 and (first not in markers
+                                      or g["line"]["key"]
+                                      < markers[first]["key"])]
             gm = max(gm_candidates, key=lambda g: g["line"]["key"],
                      default=None)
             ok = _valid_image(dest)
@@ -1141,6 +1350,8 @@ def generate_crops(pdf_path, exam, source_exam_id, image_cache):
                 for q in questions:
                     if q["number"] in nums:
                         q["groupImage"] = f"{rel_dir}/{name}"
+                        if not q.get("groupStem"):
+                            q["groupStem"] = stem
             else:
                 failures.append(
                     f"{exam['id']} group {first}-{last_n}: "
@@ -1428,7 +1639,7 @@ def parse_math_nonchoice(pages, year):
     out = []
     for i in range(1, len(parts) - 1, 2):
         n = int(parts[i])
-        text = join_lines(parts[i + 1])
+        text = restore_scripts(clean_leakage(join_lines(parts[i + 1])))
         if len(text) < 20:
             continue
         out.append({
