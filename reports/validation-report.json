@@ -30,12 +30,12 @@
     "115": 6
   },
   "qualityFlags": {
-    "fraction_crop_likely": 585,
     "empty_option_text_image_likely": 170,
-    "page_contains_images": 347,
+    "page_contains_images": 365,
     "superscript_subscript_crop_likely": 341,
-    "figure_or_table_reference": 1101,
-    "garbled_text_crop_likely": 314,
+    "figure_or_table_reference": 1159,
+    "garbled_text_crop_likely": 318,
+    "fraction_crop_likely": 106,
     "radical_crop_likely": 35,
     "formula_heavy_check_original": 190,
     "brace_crop_likely": 33

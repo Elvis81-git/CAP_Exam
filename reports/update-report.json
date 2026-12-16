@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T19:16:44.584801+00:00",
+  "generatedAt": "2026-12-16T02:52:09.983740+00:00",
   "yearsBuilt": [
     104,
     105,
@@ -24,14 +24,14 @@
       "id": "104-chi",
       "questions": 48,
       "expected": 48,
-      "flagged": 17,
+      "flagged": 13,
       "ok": true
     },
     {
       "id": "104-engr",
       "questions": 40,
       "expected": 40,
-      "flagged": 2,
+      "flagged": 3,
       "ok": true
     },
     {
@@ -52,35 +52,35 @@
       "id": "104-soc",
       "questions": 63,
       "expected": 63,
-      "flagged": 48,
+      "flagged": 37,
       "ok": true
     },
     {
       "id": "104-sci",
       "questions": 54,
       "expected": 54,
-      "flagged": 43,
+      "flagged": 42,
       "ok": true
     },
     {
       "id": "105-chi",
       "questions": 48,
       "expected": 48,
-      "flagged": 22,
+      "flagged": 12,
       "ok": true
     },
     {
       "id": "105-engr",
       "questions": 41,
       "expected": 41,
-      "flagged": 8,
+      "flagged": 11,
       "ok": true
     },
     {
       "id": "105-engl",
       "questions": 21,
       "expected": 21,
-      "flagged": 3,
+      "flagged": 4,
       "ok": true
     },
     {
@@ -94,49 +94,49 @@
       "id": "105-soc",
       "questions": 63,
       "expected": 63,
-      "flagged": 50,
+      "flagged": 42,
       "ok": true
     },
     {
       "id": "105-sci",
       "questions": 54,
       "expected": 54,
-      "flagged": 41,
+      "flagged": 40,
       "ok": true
     },
     {
       "id": "106-chi",
       "questions": 48,
       "expected": 48,
-      "flagged": 14,
+      "flagged": 11,
       "ok": true
     },
     {
       "id": "106-engr",
       "questions": 41,
       "expected": 41,
-      "flagged": 9,
+      "flagged": 11,
       "ok": true
     },
     {
       "id": "106-engl",
       "questions": 21,
       "expected": 21,
-      "flagged": 3,
+      "flagged": 4,
       "ok": true
     },
     {
       "id": "106-math",
       "questions": 26,
       "expected": 26,
-      "flagged": 25,
+      "flagged": 24,
       "ok": true
     },
     {
       "id": "106-soc",
       "questions": 63,
       "expected": 63,
-      "flagged": 56,
+      "flagged": 41,
       "ok": true
     },
     {
@@ -150,14 +150,14 @@
       "id": "107-chi",
       "questions": 48,
       "expected": 48,
-      "flagged": 18,
+      "flagged": 15,
       "ok": true
     },
     {
       "id": "107-engr",
       "questions": 41,
       "expected": 41,
-      "flagged": 2,
+      "flagged": 10,
       "ok": true
     },
     {
@@ -171,42 +171,42 @@
       "id": "107-math",
       "questions": 26,
       "expected": 26,
-      "flagged": 27,
+      "flagged": 26,
       "ok": true
     },
     {
       "id": "107-soc",
       "questions": 63,
       "expected": 63,
-      "flagged": 44,
+      "flagged": 37,
       "ok": true
     },
     {
       "id": "107-sci",
       "questions": 54,
       "expected": 54,
-      "flagged": 44,
+      "flagged": 45,
       "ok": true
     },
     {
       "id": "108-chi",
       "questions": 48,
       "expected": 48,
-      "flagged": 17,
+      "flagged": 7,
       "ok": true
     },
     {
       "id": "108-engr",
       "questions": 41,
       "expected": 41,
-      "flagged": 8,
+      "flagged": 10,
       "ok": true
     },
     {
       "id": "108-engl",
       "questions": 21,
       "expected": 21,
-      "flagged": 3,
+      "flagged": 4,
       "ok": true
     },
     {
@@ -220,28 +220,28 @@
       "id": "108-soc",
       "questions": 63,
       "expected": 63,
-      "flagged": 49,
+      "flagged": 40,
       "ok": true
     },
     {
       "id": "108-sci",
       "questions": 54,
       "expected": 54,
-      "flagged": 42,
+      "flagged": 39,
       "ok": true
     },
     {
       "id": "109-chi",
       "questions": 48,
       "expected": 48,
-      "flagged": 27,
+      "flagged": 24,
       "ok": true
     },
     {
       "id": "109-engr",
       "questions": 41,
       "expected": 41,
-      "flagged": 6,
+      "flagged": 9,
       "ok": true
     },
     {
@@ -255,7 +255,7 @@
       "id": "109-soc",
       "questions": 63,
       "expected": 63,
-      "flagged": 55,
+      "flagged": 45,
       "ok": true
     },
     {
@@ -269,14 +269,14 @@
       "id": "110-chi",
       "questions": 48,
       "expected": 48,
-      "flagged": 18,
+      "flagged": 13,
       "ok": true
     },
     {
       "id": "110-engr",
       "questions": 41,
       "expected": 41,
-      "flagged": 11,
+      "flagged": 12,
       "ok": true
     },
     {
@@ -290,14 +290,14 @@
       "id": "110-math",
       "questions": 26,
       "expected": 26,
-      "flagged": 26,
+      "flagged": 25,
       "ok": true
     },
     {
       "id": "110-soc",
       "questions": 63,
       "expected": 63,
-      "flagged": 49,
+      "flagged": 40,
       "ok": true
     },
     {
@@ -311,14 +311,14 @@
       "id": "111-chi",
       "questions": 42,
       "expected": 42,
-      "flagged": 17,
+      "flagged": 12,
       "ok": true
     },
     {
       "id": "111-engr",
       "questions": 43,
       "expected": 43,
-      "flagged": 6,
+      "flagged": 7,
       "ok": true
     },
     {
@@ -339,7 +339,7 @@
       "id": "111-soc",
       "questions": 54,
       "expected": 54,
-      "flagged": 40,
+      "flagged": 37,
       "ok": true
     },
     {
@@ -353,14 +353,14 @@
       "id": "112-chi",
       "questions": 42,
       "expected": 42,
-      "flagged": 18,
+      "flagged": 11,
       "ok": true
     },
     {
       "id": "112-engr",
       "questions": 43,
       "expected": 43,
-      "flagged": 2,
+      "flagged": 4,
       "ok": true
     },
     {
@@ -381,7 +381,7 @@
       "id": "112-soc",
       "questions": 54,
       "expected": 54,
-      "flagged": 38,
+      "flagged": 32,
       "ok": true
     },
     {
@@ -395,7 +395,7 @@
       "id": "113-chi",
       "questions": 42,
       "expected": 42,
-      "flagged": 16,
+      "flagged": 11,
       "ok": true
     },
     {
@@ -409,7 +409,7 @@
       "id": "113-engl",
       "questions": 21,
       "expected": 21,
-      "flagged": 4,
+      "flagged": 5,
       "ok": true
     },
     {
@@ -423,7 +423,7 @@
       "id": "113-soc",
       "questions": 54,
       "expected": 54,
-      "flagged": 35,
+      "flagged": 30,
       "ok": true
     },
     {
@@ -437,14 +437,14 @@
       "id": "114-chi",
       "questions": 42,
       "expected": 42,
-      "flagged": 19,
+      "flagged": 15,
       "ok": true
     },
     {
       "id": "114-engr",
       "questions": 43,
       "expected": 43,
-      "flagged": 5,
+      "flagged": 6,
       "ok": true
     },
     {
@@ -465,7 +465,7 @@
       "id": "114-soc",
       "questions": 54,
       "expected": 54,
-      "flagged": 39,
+      "flagged": 33,
       "ok": true
     },
     {
@@ -479,21 +479,21 @@
       "id": "115-chi",
       "questions": 42,
       "expected": 42,
-      "flagged": 14,
+      "flagged": 13,
       "ok": true
     },
     {
       "id": "115-engr",
       "questions": 43,
       "expected": 43,
-      "flagged": 4,
+      "flagged": 8,
       "ok": true
     },
     {
       "id": "115-engl",
       "questions": 21,
       "expected": 21,
-      "flagged": 3,
+      "flagged": 4,
       "ok": true
     },
     {
@@ -507,14 +507,14 @@
       "id": "115-soc",
       "questions": 54,
       "expected": 54,
-      "flagged": 42,
+      "flagged": 32,
       "ok": true
     },
     {
       "id": "115-sci",
       "questions": 50,
       "expected": 50,
-      "flagged": 36,
+      "flagged": 37,
       "ok": true
     }
   ]
