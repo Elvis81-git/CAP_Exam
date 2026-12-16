@@ -61,7 +61,8 @@ FIGURE_WORDS = (
     "如圖", "下圖", "圖(", "圖（", "圖一", "圖二", "圖三", "圖四", "圖五",
     "下表", "表(", "表（", "表一", "表二", "表三", "圖表", "示意圖",
     "電路圖", "流程圖", "座標圖", "統計圖", "地圖", "照片", "圖片",
-    "圖形", "圖示",
+    "圖形", "圖示", "圖中", "右圖", "左圖", "上圖",
+    "picture", "Picture", "photo", "Photo",
 )
 GROUP_HINTS = (
     "題組", "閱讀下文", "閱讀下列", "依據下文", "依據下列", "請閱讀",
@@ -160,8 +161,18 @@ def clean(text):
     # these PDFs; they render as tofu boxes. Zero-width chars too.
     # (Circled digits are parked above U+F0000, outside this range.)
     text = re.sub(r"[\ue000-\uf8ff\u200b-\u200d\ufeff\ufffd]", " ", text)
+    # English fill-in blanks extract as ideographic-space runs with
+    # an underline drawing (115-engr Q1/Q4: "wearing\u2006\u3000\u3000\u3000\u2006."
+    # -> "wearing .", every Q1-19 blank lost). Restore a visible
+    # blank before NFKC folds \u3000 to a plain space. Mid-line runs
+    # of 2+; line-start runs need 3+ so paragraph indents
+    # ("\n\u3000\u3000早在史前時代...") stay indents.
+    text = re.sub(r"(?<=\S)[\u2006\u2009 ]*\u3000{2,}[\u2006\u2009 ]*(?=\S)",
+                  " ＿＿＿＿ ", text or "")
+    text = re.sub(r"(^|\n)([ \t]*)\u3000{3,}[\u2006\u2009 ]*(?=\S)",
+                  r"\1\2＿＿＿＿ ", text)
     text = _unpark_enclosed(
-        unicodedata.normalize("NFKC", _park_enclosed(text or "")))
+        unicodedata.normalize("NFKC", _park_enclosed(text)))
     text = text.replace("\u00ad", "").replace("ˉ", " ")
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
@@ -421,7 +432,13 @@ def pdf_pages(path):
                 continue
             def _near(above):
                 for t, (x0, y0, x1, y1) in text_spans:
-                    if len(t) > 8 or not any(c.isalnum() for c in t):
+                    # Numerator/denominator are short math tokens.
+                    # Underlined CJK option words ("(A)埃及" with a
+                    # rule under 埃及, 115-soc Q6) otherwise look
+                    # like fraction bars and flag clean questions.
+                    if len(t) > 8 or not any(c.isdigit() for c in t) \
+                            or not re.fullmatch(
+                                r"[0-9A-Za-z.+\-()√/ ]+", t):
                         continue
                     if x1 < r.x0 - 4 or x0 > r.x1 + 4:
                         continue
@@ -642,6 +659,14 @@ def split_options(body, n_options=4):
     for i, m in enumerate(seq):
         end = seq[i + 1].start() if i < len(seq) - 1 else len(body)
         raw = body[m.end():end]
+        # Footnote gloss box absorbed after an option, introduced
+        # by the private-use book marker (115-chi Q10 D: "隸書
+        # \uf026 1.古文：上古的文字..."). The gloss is not part of
+        # the option; cut at the marker (clean() would only blank
+        # the marker and leave the gloss glued to the option).
+        _fm = raw.find("\uf026")
+        if _fm >= 2:
+            raw = raw[:_fm]
         if i == len(seq) - 1:
             raw = _strip_trailing_figure_labels(
                 raw, {k: v for k, v in options.items()})
@@ -810,6 +835,24 @@ def _is_garbled(q):
             and len(clean(q.get("question", ""))) < 55 \
             and re.search(r"這首詩|本詩|本文|上文|右側|左側",
                           q.get("question", "")):
+        return True
+    # Symbol glyphs lost inside quotes: check/cross/circle marks
+    # are drawings, not text (115-soc Q10: 畫上「✓」/「✗」/「○」
+    # extracts as 畫上「 」). 「」中 is a legit reference to the
+    # quoted character, so exclude that form.
+    if re.search(r"「\s*」(?![中內裡])|『\s*』(?![中內裡])", text):
+        return True
+    # Boxed 資料/介紹 passage dropped entirely: image-only box
+    # (115-chi Q8 《第十二夜》簡介) or box text extracted at page
+    # end into another question (115-sci Q2 物質介紹). Only the
+    # short question sentence remains, with no group stem.
+    if not clean(q.get("groupStem", "")) \
+            and len(clean(q.get("question", ""))) < 60 \
+            and re.search(r"根據資料|依資料|根據上文|依上文",
+                          q.get("question", "")):
+        return True
+    if re.search(r"(介紹|資料|說明|內容|敘述)[:：]\s*"
+                 r"(上述|根據|請問|下列)", q.get("question", "")):
         return True
     # Duplicate options (whitespace-insensitive): extraction lost the
     # distinguishing part (fraction bar, exponent, sign, waveform).
@@ -1263,7 +1306,7 @@ def _segment_parts(doc, start, end):
     return parts
 
 
-def render_crop(doc, parts, dest):
+def render_crop(doc, parts, dest, masks=None):
     """Render segment slices, stitch vertically, trim, save WebP."""
     if not parts or sum(y1 - y0 for _, y0, y1 in parts) > 2600:
         return False
@@ -1280,9 +1323,26 @@ def render_crop(doc, parts, dest):
     canvas = Image.new("RGB", (width, sum(im.height for im in images)),
                        "white")
     y = 0
-    for im in images:
+    offsets = []
+    for (pno, y0, _y1), im in zip(parts, images):
+        offsets.append((pno, y0, y))
         canvas.paste(im, (0, y))
         y += im.height
+    # White-out masked page rects (next question's figure that
+    # starts beside this question's options, 115-soc Q6 crop
+    # showing half of Q7's cartoon).
+    if masks:
+        from PIL import ImageDraw
+        draw = ImageDraw.Draw(canvas)
+        for mp, mx0, my0, mx1, my1 in masks:
+            for pno, py0, oy in offsets:
+                if pno != mp:
+                    continue
+                draw.rectangle(
+                    [(mx0 - CROP_MARGIN_X) * zoom,
+                     oy + (my0 - py0) * zoom,
+                     (mx1 - CROP_MARGIN_X) * zoom,
+                     oy + (my1 - py0) * zoom], fill="white")
     # White-out the red 公告試題僅供參考 footer stamp (content is black).
     raw = bytearray(canvas.tobytes())
     for i in range(0, len(raw), 3):
@@ -1441,7 +1501,9 @@ def generate_crops(pdf_path, exam, source_exam_id, image_cache):
                                       < markers[first]["key"])]
             gm = max(gm_candidates, key=lambda g: g["line"]["key"],
                      default=None)
-            ok = _valid_image(dest)
+            # Always re-render: a stale crop in the image cache may
+            # predate boundary/mask fixes (115-soc Q6 half-figure).
+            ok = False
             if not ok:
                 if gm is not None and first in markers:
                     ok = render_crop(
@@ -1464,6 +1526,8 @@ def generate_crops(pdf_path, exam, source_exam_id, image_cache):
                             doc, gm["line"],
                             next_boundary(markers[last_n])),
                         dest)
+            if not ok:
+                ok = _valid_image(dest)
             if ok:
                 made += 1
                 for q in questions:
@@ -1502,8 +1566,9 @@ def generate_crops(pdf_path, exam, source_exam_id, image_cache):
                 dest = out_dir / name
                 end = next((l for l in ordered
                             if l["key"] > nc_markers[k]["key"]), None)
-                ok = _valid_image(dest) or render_crop(
-                    doc, _segment_parts(doc, nc_markers[k], end), dest)
+                ok = render_crop(
+                    doc, _segment_parts(doc, nc_markers[k], end),
+                    dest) or _valid_image(dest)
                 if ok:
                     q["image"] = f"{rel_dir}/{name}"
                     made += 1
@@ -1516,19 +1581,43 @@ def generate_crops(pdf_path, exam, source_exam_id, image_cache):
             n = q["number"]
             name = f"q{n}.webp"
             dest = out_dir / name
-            if _valid_image(dest):
-                q["image"] = f"{rel_dir}/{name}"
-                made += 1
-                continue
             marker = markers.get(n)
             if marker is None:
                 failures.append(f"{exam['id']} Q{n}: marker not located")
                 continue
             try:
+                end_b = next_boundary(marker)
+                masks = []
+                qtext = (q.get("question", "") + " "
+                         + " ".join(q.get("options", {}).values()))
+                has_fig_ref = any(w in qtext for w in FIGURE_WORDS) \
+                    or bool(re.search(
+                        r"[圖表]\s*[（(]\s*[一二三四五六七八九十\d]",
+                        qtext))
+                if end_b is not None \
+                        and end_b["page"] == marker["page"] \
+                        and not has_fig_ref:
+                    # A large figure crossing the segment end
+                    # belongs to the next question when this one
+                    # never references a figure (115-soc Q6 vs
+                    # Q7's cartoon starting beside Q6 options).
+                    page = doc[marker["page"]]
+                    rects = [fitz.Rect(im["bbox"]) for im in
+                             page.get_image_info(xrefs=True)]
+                    rects += [d["rect"] for d in page.get_drawings()]
+                    end_y = end_b["y0"] - 4
+                    for r in rects:
+                        if r.width > 70 and r.height > 40 \
+                                and r.y0 < end_y - 10 \
+                                and r.y1 > end_y + 30 \
+                                and r.y0 > marker["y0"] + 15:
+                            masks.append((marker["page"],
+                                          r.x0 - 2, r.y0 - 2,
+                                          r.x1 + 2, r.y1 + 2))
                 ok = render_crop(
                     doc,
-                    _segment_parts(doc, marker, next_boundary(marker)),
-                    dest)
+                    _segment_parts(doc, marker, end_b),
+                    dest, masks=masks) or _valid_image(dest)
             except Exception as e:  # never block publishing on a crop
                 ok = False
                 failures.append(f"{exam['id']} Q{n}: render error {e}")
