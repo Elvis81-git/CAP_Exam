@@ -255,3 +255,97 @@ class GeminiFixRound2Tests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestBlankAndMissingPassage(unittest.TestCase):
+    def test_english_blank_restored(self):
+        # 115-engr Q1/Q4: blank is ideographic-space run + underline.
+        self.assertEqual(
+            u.clean("wearing\u2006\u3000\u3000\u3000\u2006."),
+            "wearing ____ .")
+        self.assertEqual(
+            u.clean("health, \u2006\u3000\u3000\u3000\u2006?"),
+            "health, ____ ?")
+    def test_paragraph_indent_not_blank(self):
+        self.assertEqual(u.clean("\n\u3000\u3000早在史前時代"),
+                         "早在史前時代")
+    def test_empty_quotes_flagged(self):
+        # 115-soc Q10: check/cross/circle glyphs lost.
+        q = {"question": "每一道試題都畫上「 」,但卻是拿到零分",
+             "groupStem": "",
+             "options": {"A": "甲", "B": "乙", "C": "丙", "D": "丁"}}
+        self.assertTrue(u._is_garbled(q))
+    def test_empty_quotes_reference_not_flagged(self):
+        q = {"question": "下列文句「」中的字,何者讀音正確?",
+             "groupStem": "",
+             "options": {"A": "甲", "B": "乙", "C": "丙", "D": "丁"}}
+        self.assertFalse(u._is_garbled(q))
+    def test_missing_boxed_passage_flagged(self):
+        # 115-chi Q8 / 115-sci Q2.
+        for stem in ("根據資料,下列關於《第十二夜》的推論,何者最恰當?",
+                     "下列為某種物質的介紹: 上述中的「它」應屬於何種物質?"):
+            q = {"question": stem, "groupStem": "",
+                 "options": {"A": "甲", "B": "乙", "C": "丙", "D": "丁"}}
+            self.assertTrue(u._is_garbled(q), stem)
+    def test_footnote_gloss_cut_from_option(self):
+        # 115-chi Q10 D.
+        _q, opts, _f = u.split_options(
+            "題幹 (A)行書 (B)草書 (C)楷書 (D)隸書 \uf026 1.古文:上古的文字")
+        self.assertEqual(opts["D"], "隸書")
+    def test_broadcast_end_and_table_leak_cleaned(self):
+        # 104-engl Q21 C / 112-soc Q24 D.
+        self.assertEqual(
+            u.clean_leakage("Slow Dance.\n聽力試題播音結束\n4 聽力"),
+            "Slow Dance.")
+        self.assertEqual(
+            u.clean_leakage("由行政院院長提請總統任命\n6 70,000"),
+            "由行政院院長提請總統任命")
+    def test_last_option_page_number_cleaned(self):
+        # 109-engr Q27 D / 113-engl Q13 C / 115-chi Q25 D.
+        _q, opts, _f = u.split_options(
+            "題幹 (A)甲 (B)乙 (C)丙 "
+            "(D)A business that is popular across the country. 7")
+        self.assertEqual(
+            opts["D"], "A business that is popular across the country.")
+        _q, opts, _f = u.split_options(
+            "題幹 (A)甲 (B)乙 (C)皆以當季食材入詩,強調美好事物稍縱即逝 6",
+            3)
+        self.assertEqual(opts["C"], "皆以當季食材入詩,強調美好事物稍縱即逝")
+    def test_paren_exponent_restored(self):
+        # 113-math Q10.
+        self.assertEqual(
+            u.restore_scripts("5x ( 5x −2 ) − 4( 5x −2 )2 的因式分解"),
+            "5x ( 5x −2 ) − 4( 5x −2 )<sup>2</sup> 的因式分解")
+    def test_footnote_gloss_flagged_crop(self):
+        # 104-chi Q27 B numbered gloss / 104-soc Q58 A book-icon gloss.
+        for opts in (
+                {"A": "甲", "B": "讚許後生可畏 1.蓰:音ㄒㄧˇ,五倍",
+                 "C": "丙", "D": "丁"},
+                {"A": "落磯山脈 & 落磯山脈=洛磯山脈", "B": "安地斯山脈",
+                 "C": "阿帕拉契山脈", "D": "喀爾巴阡山脈"}):
+            q = {"question": "下列敘述何者正確?", "groupStem": "",
+                 "options": opts}
+            self.assertTrue(u._is_garbled(q), opts)
+    def test_english_ampersand_not_flagged(self):
+        q = {"question": "What can we learn about Habibi & Hawara?",
+             "groupStem": "",
+             "options": {"A": "Brothers & Sisters", "B": "乙",
+                         "C": "丙", "D": "丁"}}
+        self.assertFalse(u._is_garbled(q))
+    def test_figure_garble_and_abs_flagged(self):
+        # 114-chi Q7 / 106-math Q1.
+        q = {"question": "Ĵ Ĵ\nij IJ\nij IJ\n根據甲、乙二圖,下列敘述何者最恰當?",
+             "groupStem": "",
+             "options": {"A": "甲", "B": "乙", "C": "丙", "D": "丁"}}
+        self.assertTrue(u._is_garbled(q))
+        q = {"question": "算式(−2) × −5 − −3 之值為何?",
+             "groupStem": "",
+             "options": {"A": "13", "B": "7", "C": "−13", "D": "−7"}}
+        self.assertTrue(u._is_garbled(q))
+    def test_picture_word_flags_crop(self):
+        q = {"question": "Look at the picture. They are wearing ____ .",
+             "groupStem": "", "sourcePages": [2],
+             "options": {"A": "caps", "B": "glasses",
+                         "C": "jackets", "D": "pants"}}
+        self.assertIn("figure_or_table_reference",
+                      u.quality_flags(q, {}))
