@@ -1095,6 +1095,14 @@ button {
 @media (min-width: 821px) and (max-width: 1280px) {
   .quiz-layout { grid-template-columns: 230px minmax(0, 1fr); }
 }
+/* Header needs ~1038px nowrap; below that allow wrapping so the
+   logout button is not clipped (861-1050px tablet/narrow window). */
+@media (max-width: 1080px) {
+  .header-inner { flex-wrap: wrap; }
+  .header-nav, .user-info, .font-size-toggle {
+    flex-wrap: wrap; flex-shrink: 1; min-width: 0;
+  }
+}
 
 /* ===== 畫筆計算工具 ===== */
 .draw-toggle-btn {
