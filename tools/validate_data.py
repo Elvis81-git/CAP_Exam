@@ -39,15 +39,46 @@ def main():
             # Display-quality checks (Gemini full-bank scan): text
             # students actually see must not contain extraction
             # garble, page-number/broadcast leakage, or a group
-            # announcement whose passage never arrived.
-            fields = [q.get("groupStem", ""), q.get("question", "")] + \
-                list(q.get("options", {}).values())
+            # announcement whose passage never arrived. A crop image
+            # hides the extracted question/options (letter buttons
+            # only) and a groupImage hides the group stem, so only
+            # visible fields are checked.
+            fields = []
+            if q.get("groupStem") and not q.get("groupImage"):
+                fields.append(q["groupStem"])
+            if not q.get("image"):
+                fields.append(q.get("question", ""))
+                fields += list(q.get("options", {}).values())
             if any(re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f"
                              r"\ue000-\uf8ff\ufffd]", v) for v in fields):
                 problems.append(f"{exam['id']} Q{q['number']}: control/PUA garble in text")
-            for k, v in q.get("options", {}).items():
-                if re.search(r"\n\s*\d{1,2}\s*$", v) or "播音完畢" in v:
-                    problems.append(f"{exam['id']} Q{q['number']} opt_{k}: page/broadcast leakage")
+            if not q.get("image"):
+                for k, v in q.get("options", {}).items():
+                    if re.search(r"\n\s*\d{1,2}\s*$", v) \
+                            or re.search(r"播音(?:完畢|結束)", v) \
+                            or re.search(r"\n\d{1,2}\s[\d,]+$", v):
+                        problems.append(f"{exam['id']} Q{q['number']} opt_{k}: page/broadcast leakage")
+                last_k = sorted(q.get("options", {}))[-1:] or [None]
+                v = q.get("options", {}).get(last_k[0], "")
+                if re.search(r"[。．.!！?？\u4e00-\u9fff]\s\d{1,2}$", v):
+                    problems.append(f"{exam['id']} Q{q['number']} opt_{last_k[0]}: trailing page number")
+                # Sidebar footnote gloss interleaved into visible
+                # text must be covered by a crop (see _is_garbled).
+                qparts = [q.get("question", "")] + \
+                    list(q.get("options", {}).values())
+                if any(re.search(r"\s\d\.[^\s]{1,14}[:：]", p)
+                       or re.search(r"\s&\s*[\u4e00-\u9fff]|\s&\s*$", p)
+                       for p in qparts):
+                    problems.append(f"{exam['id']} Q{q['number']}: footnote gloss in text, no crop")
+                if re.search(r"Ĵ|(?:^|\n)\s*ij\s+IJ\b",
+                             q.get("question", "")):
+                    problems.append(f"{exam['id']} Q{q['number']}: figure garble, no crop")
+                if re.search(r"×\s*−\d+\s*[+\-−]\s*−\d+",
+                             q.get("question", "")):
+                    problems.append(f"{exam['id']} Q{q['number']}: absolute-value bars lost, no crop")
+                if re.search(r"\)\d\s*[\u4e00-\u9fff]",
+                             q.get("question", "")):
+                    problems.append(f"{exam['id']} Q{q['number']}: flattened exponent in text")
             stem = q.get("groupStem", "")
             if re.search(r"\d{1,2}\s*[~～\-–—至]\s*\d{1,2}\s*題", stem) \
                     and len(stem) < 60 and not q.get("groupImage"):

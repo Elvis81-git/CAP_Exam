@@ -298,6 +298,13 @@ def restore_scripts(text):
     # Coefficient + variable power: 27t 2 + 52t -> 27t<sup>2</sup> + 52t.
     t = re.sub(r"\b(\d+)([a-z])\s+([2-9])(?=\s*[+\-−=,，。])",
                r"\1\2<sup>\3</sup>", t)
+    # Parenthesised base with flattened exponent: ( 5x −2 )2 的因式分解
+    # (113-math Q10), (x+3)2 的圖形, (−3)3 之值, (−3)4 − ... The
+    # following-context requirement (CJK particle / operator / end)
+    # keeps ordinary ")2" sequences such as list numbering alone.
+    t = re.sub(r"(\([^\n)]*[\dA-Za-z]\s*\))\s*([2-9])"
+               r"(?=\s*(?:[，。?？的之為是]|$|[+\-−×÷=]))",
+               r"\1<sup>\2</sup>", t)
     return t
 
 
@@ -566,7 +573,8 @@ def clean_leakage(text):
     listening last options absorb 聽力試題播音完畢. Also cut
     next-group announcements absorbed into an option tail."""
     t = text or ""
-    t = re.split(r"聽力試題播音完畢|播音完畢", t)[0]
+    # 104-engl Q21 uses 播音結束 instead of 播音完畢.
+    t = re.split(r"聽力試題播音(?:完畢|結束)|播音(?:完畢|結束)", t)[0]
     # Next-group announcement absorbed after a complete option.
     t = re.split(
         r"(?:\n|\s)(?=(?:請閱讀以下|閱讀以下短文|請閱讀下列|閱讀下列敘述|"
@@ -588,6 +596,9 @@ def clean_leakage(text):
         t = t[:m.start()]
         t = re.sub(r"(?<=[。．.!！?？])\s*[A-Za-z][A-Za-z ]{0,24}"
                    r"[\u4e00-\u9fff]{2,4}\s*$", "", t)
+    # Next page's table row absorbed after the option
+    # (112-soc Q24 D: "由行政院院長提請總統任命\n6 70,000").
+    t = re.sub(r"\s*\n\s*\d{1,2}\s+[\d,]+\s*$", "", t)
     # Trailing standalone page number on its own line/paragraph.
     t = re.sub(r"\s*\n\s*\d{1,2}\s*$", "", t)
     t = re.sub(r"(?<=[。．.!！?？])\s*\d{1,2}\s*$", "", t) \
@@ -649,6 +660,16 @@ def _truncate_leaked_last_option(options):
     return options
 
 
+def _strip_last_option_pagenum(text):
+    # After sentence punctuation a trailing 1-2 digit number is the
+    # page number; after CJK only a single digit on a long option
+    # (115-chi Q25 D), so "將 30 改為 55" (104-sci Q34 D) survives.
+    t = re.sub(r"(?<=[。．.!！?？])\s+\d{1,2}\s*$", "", text or "")
+    if len(t) > 15:
+        t = re.sub(r"(?<=[\u4e00-\u9fff])\s+\d\s*$", "", t)
+    return t
+
+
 def split_options(body, n_options=4):
     seq = option_sequence(body, n_options)
     if len(seq) != n_options:
@@ -672,6 +693,14 @@ def split_options(body, n_options=4):
                 raw, {k: v for k, v in options.items()})
         options[m.group(1)] = restore_scripts(
             clean_leakage(join_lines(raw)))
+    # Last option on a page absorbs the printed page number on the
+    # same line (109-engr Q27 D "...across the country. 7",
+    # 113-engl Q13 C "Take a taxi. 3", 115-chi Q25 D "...稍縱即逝 6").
+    # Only the last option, and only after sentence punctuation or a
+    # CJK character: a full-bank audit showed no legitimate visible
+    # last option ends that way.
+    _lk = sorted(options)[-1]
+    options[_lk] = _strip_last_option_pagenum(options[_lk])
     options = _truncate_leaked_last_option(options)
     return question, options, list(options)
 
@@ -696,7 +725,7 @@ def _is_soup(segment):
     return short / len(tokens) > 0.7
 
 
-def _is_garbled(q):
+def _is_garbled(q, late=True):
     parts = [q.get("question", "")] + list(q.get("options", {}).values())
     text = " ".join(parts)
     if FURNITURE_RE.search(text):
@@ -876,10 +905,36 @@ def _is_garbled(q):
         counts = [len(o.split()) for o in raw_opts]
         if len(set(counts)) > 1:
             return True
+    # Sidebar footnote gloss （注釋／名詞解釋） interleaved into the
+    # question or options by column extraction: numbered glosses in
+    # chi papers ("...縱橫無礙 1.蓰:音ㄒㄧˇ,五倍", fragments split
+    # across options in 106-chi Q47) and the book-icon gloss in soc
+    # papers, where the icon extracts as "&" ("落磯山脈 & 落磯山脈=
+    # 洛磯山脈", trailing "&" in 113-soc Q14). The gloss is needed
+    # vocabulary help, so crop the original instead of deleting it:
+    # the crop shows stem, options and sidebar notes as printed.
+    # English "&" (Brothers & Sisters, Habibi & Hawara) has no CJK
+    # gloss after it and is not flagged.
+    if not late:
+        return False
+    for part in parts:
+        if re.search(r"\s\d\.[^\s]{1,14}[:：]", part):
+            return True
+        if re.search(r"\s&\s*[\u4e00-\u9fff]|\s&\s*$", part):
+            return True
+    # Figure labels extracted as Latin garble lines above the stem
+    # (114-chi Q7 couplet figures: "Ĵ Ĵ\ij IJ\ij IJ\n根據甲、乙二圖").
+    if re.search(r"Ĵ|(?:^|\n)\s*ij\s+IJ\b", q.get("question", "")):
+        return True
+    # Absolute-value bars lost (drawn, not text): "(−2) × −5 − −3"
+    # for (−2) × |−5| − |−3| (106-math Q1). A bare negative operand
+    # after × with no parentheses is not how CAP prints it.
+    if re.search(r"×\s*−\d+\s*[+\-−]\s*−\d+", stem):
+        return True
     return False
 
 
-def quality_flags(q, page_meta):
+def quality_flags(q, page_meta, late=True):
     flags = []
     text = " ".join([
         q.get("groupStem", ""), q.get("question", ""),
@@ -894,7 +949,7 @@ def quality_flags(q, page_meta):
         flags.append("very_short_question_text")
     if "�" in text:
         flags.append("replacement_character")
-    if _is_garbled(q):
+    if _is_garbled(q, late=late):
         flags.append("garbled_text_crop_likely")
     symbols = sum(text.count(c) for c in "=<>≤≥√∫∑πθλΩαβγΔ±×÷")
     if symbols >= 3:
@@ -980,8 +1035,9 @@ def parse_questions(pages, year, expected, text_key="text", n_options=4):
                 )
                 if split:
                     trailing = clean(after_d[split.start():])
-                    options["D"] = restore_scripts(clean_leakage(
-                        join_lines(after_d[:split.start()])))
+                    options["D"] = _strip_last_option_pagenum(
+                        restore_scripts(clean_leakage(
+                            join_lines(after_d[:split.start()]))))
         gs = restore_scripts(clean_leakage(join_lines(pending_group))) \
             if pending_group and (
                 group_range is None
@@ -1916,7 +1972,7 @@ def build_year(year, cache, jobs=8, image_cache=None, audio_cache=None):
                     q["answer"] = answers.get(q["number"], "")
                     for k in "ABCD":
                         q["options"].setdefault(k, "")
-                    q["qualityFlags"] = quality_flags(q, page_meta)
+                    q["qualityFlags"] = quality_flags(q, page_meta, late=False)
                 probe = {"examType": "multiple_choice",
                          "expectedQuestions": expected, "questions": qs}
                 score = (abs(len(qs) - (expected or 0)) * 10
@@ -1924,6 +1980,12 @@ def build_year(year, cache, jobs=8, image_cache=None, audio_cache=None):
                          sum(1 for q in qs if q["qualityFlags"]))
                 variants.append((score, qs))
             questions = min(variants, key=lambda x: x[0])[1]
+            # Late garble patterns (footnote gloss, figure garble,
+            # lost absolute-value bars) flag for crop only after the
+            # extraction variant is chosen, so they cannot flip the
+            # whole paper to the other extraction order.
+            for q in questions:
+                q["qualityFlags"] = quality_flags(q, page_meta)
             flag_script_questions(pdf_path, pages, questions)
             exam_type = "multiple_choice"
             if code == "math":
