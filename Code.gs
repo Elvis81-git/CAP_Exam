@@ -40,12 +40,20 @@ function setup() {
   getOrCreateSheet_(RECORD_SHEET, RECORD_HEADERS);
 }
 
-/** 直接用瀏覽器打開部署網址時顯示的健康檢查訊息。 */
-function doGet() {
-  return jsonOutput_({
-    status: "success",
-    message: "國中教育會考練習系統後端運作中（請由網站前端以 POST 呼叫）。",
-  });
+/** 直接用瀏覽器打開部署網址時顯示的健康檢查訊息，亦支援 ?action=getLeaderboard。 */
+function doGet(e) {
+  try {
+    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).trim() : "";
+    if (action === "getLeaderboard") {
+      return jsonOutput_(getLeaderboard_());
+    }
+    return jsonOutput_({
+      status: "success",
+      message: "國中教育會考練習系統後端運作中（請由網站前端以 POST 呼叫）。",
+    });
+  } catch (err) {
+    return jsonOutput_({ status: "error", message: "伺服器錯誤：" + err.message });
+  }
 }
 
 /** 前端所有請求都走 POST，body 為 JSON，依 action 分派。 */
@@ -61,6 +69,8 @@ function doPost(e) {
         return jsonOutput_(saveRecord_(payload));
       case "getHistory":
         return jsonOutput_(getHistory_(payload));
+      case "getLeaderboard":
+        return jsonOutput_(getLeaderboard_());
       default:
         return jsonOutput_({ status: "error", message: "未知的 action：" + payload.action });
     }
@@ -154,6 +164,112 @@ function getHistory_(payload) {
   }
   records.reverse(); // 最新紀錄在最前面
   return { status: "success", records: records };
+}
+
+/** 查詢會考各科與各份試卷前 10 名排行榜（每人同科/同卷取最高分，不回傳密碼與錯題明細）。 */
+function getLeaderboard_() {
+  var sheet = getOrCreateSheet_(RECORD_SHEET, RECORD_HEADERS);
+  var values = sheet.getDataRange().getValues();
+  var subjectBest = {};
+  var examBest = {};
+
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    var acc = String(row[1] || "").trim();
+    var name = String(row[2] || "").trim() || acc;
+    var examTitle = String(row[3] || "").trim();
+    var score = Number(row[4]);
+    var totalQ = Number(row[5]) || 0;
+    if (!name || !examTitle || isNaN(score)) continue;
+
+    var ts = formatTimestamp_(row[0]);
+    var subject = examTitle.replace(/^\d+年(?:國中教育會考)?\s*/, "").trim() || examTitle;
+    var studentKey = (acc || name).toLowerCase();
+    var entry = {
+      name: name,
+      score: score,
+      total_questions: totalQ,
+      exam_title: examTitle,
+      subject: subject,
+      timestamp: ts,
+    };
+
+    if (!subjectBest[subject]) subjectBest[subject] = {};
+    var curSub = subjectBest[subject][studentKey];
+    if (!curSub || score > curSub.score || (score === curSub.score && ts < curSub.timestamp)) {
+      subjectBest[subject][studentKey] = entry;
+    }
+
+    if (!examBest[examTitle]) examBest[examTitle] = {};
+    var curEx = examBest[examTitle][studentKey];
+    if (!curEx || score > curEx.score || (score === curEx.score && ts < curEx.timestamp)) {
+      examBest[examTitle][studentKey] = entry;
+    }
+  }
+
+  function sortTop10_(mapObj) {
+    return Object.keys(mapObj)
+      .map(function (k) { return mapObj[k]; })
+      .sort(function (a, b) {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.timestamp < b.timestamp ? -1 : (a.timestamp > b.timestamp ? 1 : 0);
+      })
+      .slice(0, 10);
+  }
+
+  var subjectOrder = ["國文", "英文（閱讀）", "英文（聽力）", "數學", "社會", "自然"];
+  var subjectKeys = Object.keys(subjectBest).sort(function (a, b) {
+    var ia = subjectOrder.indexOf(a);
+    var ib = subjectOrder.indexOf(b);
+    if (ia === -1 && ib === -1) return a.localeCompare(b);
+    if (ia === -1) return 1;
+    if (ib === -1) return -1;
+    return ia - ib;
+  });
+
+  var bySubject = {};
+  var subjects = [];
+  for (var sIdx = 0; sIdx < subjectKeys.length; sIdx++) {
+    var sub = subjectKeys[sIdx];
+    var top10 = sortTop10_(subjectBest[sub]);
+    if (top10.length > 0) {
+      bySubject[sub] = top10;
+      subjects.push({
+        subject: sub,
+        championName: top10[0].name,
+        championScore: top10[0].score,
+        championExam: top10[0].exam_title,
+        championTime: top10[0].timestamp,
+        participantCount: Object.keys(subjectBest[sub]).length,
+      });
+    }
+  }
+
+  var byExam = {};
+  var exams = [];
+  var examKeys = Object.keys(examBest).sort().reverse();
+  for (var eIdx = 0; eIdx < examKeys.length; eIdx++) {
+    var ex = examKeys[eIdx];
+    var topEx = sortTop10_(examBest[ex]);
+    if (topEx.length > 0) {
+      byExam[ex] = topEx;
+      exams.push({
+        exam_title: ex,
+        championName: topEx[0].name,
+        championScore: topEx[0].score,
+        participantCount: Object.keys(examBest[ex]).length,
+      });
+    }
+  }
+
+  return {
+    status: "success",
+    updatedAt: formatTimestamp_(new Date()),
+    subjects: subjects,
+    exams: exams,
+    bySubject: bySubject,
+    byExam: byExam,
+  };
 }
 
 // ------------------------------------------------------------
